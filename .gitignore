@@ -1,6 +1,16 @@
+# macOS
+.DS_Store
+
+# Visual Studio
+.vs/
 bin/
 obj/
-.vs/
+*.user
+*.suo
+
+# Node
 node_modules/
+
+# Playwright
 playwright-report/
 test-results/
