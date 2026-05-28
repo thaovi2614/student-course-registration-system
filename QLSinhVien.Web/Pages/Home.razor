@@ -1,0 +1,524 @@
+﻿@page "/"
+@inject NavigationManager Nav
+
+<header style="background:#245093;">
+    <div style="max-width:1200px;margin:0 auto;padding:10px 20px;
+                display:flex;align-items:center;gap:20px;justify-content:space-between;">
+
+        <div style="display:flex;gap:14px;min-width:0;align-items:center; ">
+
+            <img src="images/ou.png" alt="OU"
+                 style="width:100px;height:100px;object-fit:contain;display:block;" />
+
+            <div style="line-height:1.2;white-space:nowrap;
+                        font-family:'Times New Roman', Times, serif; font-weight:bold;">
+                <div style="font-size:16px;letter-spacing:.3px;color:#fff;">
+                    TRƯỜNG ĐẠI HỌC MỞ
+                </div>
+                <div style="font-size:16px;letter-spacing:.3px;color:#fff;">
+                    THÀNH PHỐ HỒ CHÍ MINH
+                </div>
+            </div>
+        </div>
+
+        <nav style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="nav-btn" @onclick="GoAbout">Giới thiệu</button>
+            <button type="button" class="nav-btn" @onclick="GoHome">Trang chủ</button>
+            <button type="button" class="nav-btn" @onclick="GoLogin">Đăng nhập</button>
+        </nav>
+    </div>
+</header>
+
+<!-- HERO: ten Hệ thống Quản lý Sinh viên -->
+<section class="hero">
+    <div class="container hero-inner">
+        <div class="hero-copy">
+            <h1 class="hero-title">HỆ THỐNG QUẢN LÝ SINH&nbsp;VIÊN</h1>
+            <p class="hero-subtitle">
+                Hỗ trợ sinh viên và giảng viên trong suốt quá trình học tập và giảng dạy, giúp quản lý thời khóa biểu, lớp giảng dạy và các chức năng khác một cách hiệu quả.
+            </p>
+        </div>
+
+        <div class="hero-media">
+            <img src="images/back.jpg" alt="Cơ sở Đại học Mở TP.HCM" class="hero-img" />
+        </div>
+    </div>
+</section>
+
+<!-- Thông báo & Tin tức lên ngay sau hero -->
+<section class="news">
+    <div class="container news-inner">
+        <div class="col">
+            <div class="section-title tight"><h2>Thông báo mới</h2></div>
+            <ul class="bullet-list">
+                <li><span class="date">28/08</span> Mở đăng ký học phần học kỳ I năm học 2025–2026.</li>
+                <li><span class="date">25/08</span> Bảo trì hệ thống từ 22:00–23:00 ngày 30/08.</li>
+                <li><span class="date">20/08</span> Cập nhật phòng học cơ sở 97 Võ Văn Tần.</li>
+                <li><span class="date">15/08</span> Hướng dẫn sử dụng OU ID và đổi mật khẩu định kỳ.</li>
+            </ul>
+            <button class="ghost-btn" @onclick="GoNews">Xem tất cả thông báo</button>
+        </div>
+
+        <div class="col">
+            <div class="section-title tight"><h2>Tin tức</h2></div>
+            <div class="news-list">
+                <article class="news-card">
+                    <div class="thumb" style="background-image:url('images/news1.png')"></div>
+                    <div class="meta">
+                        <h3>Lễ khai giảng năm học mới</h3>
+                        <p>Chào đón tân sinh viên và công bố các chương trình học bổng.</p>
+                    </div>
+                </article>
+                <article class="news-card">
+                    <div class="thumb" style="background-image:url('images/news2.jpeg')"></div>
+                    <div class="meta">
+                        <h3>Hội thảo AI trong giáo dục</h3>
+                        <p>Ứng dụng AI vào quản lý đào tạo và trải nghiệm học tập.</p>
+                    </div>
+                </article>
+                <article class="news-card">
+                    <div class="thumb" style="background-image:url('images/news3.png')"></div>
+                    <div class="meta">
+                        <h3>OU Career Day 2025</h3>
+                        <p>Kết nối doanh nghiệp và sinh viên – nhiều cơ hội thực tập.</p>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Thống kê đặt sau Thông báo & Tin tức -->
+<section class="stats">
+    <div class="container grid-4">
+        <div class="stat"><div class="num">25.000+</div><div class="lbl">🎓Sinh viên</div></div>
+        <div class="stat"><div class="num">500+</div><div class="lbl">👩‍🏫Giảng viên</div></div>
+        <div class="stat"><div class="num">60+</div><div class="lbl">📚Ngành/Chuyên ngành</div></div>
+        <div class="stat"><div class="num">1989</div><div class="lbl">📅Năm thành lập</div></div>
+    </div>
+</section>
+
+<!-- (Giữ nguyên) CTA hỗ trợ + Footer -->
+<section class="cta-help">
+    <div class="container cta-help-inner">
+        <div>
+            <h2>Cần hỗ trợ kỹ thuật?</h2>
+            <p>Trung tâm CNTT OU sẵn sàng trợ giúp tài khoản, đăng nhập, hoặc sự cố hệ thống.</p>
+        </div>
+        <div class="cta-group">
+            <button class="cta-primary" @onclick="GoSupport">Liên hệ hỗ trợ</button>
+            <button class="cta-secondary" @onclick="GoGuide">Tài liệu hướng dẫn</button>
+        </div>
+    </div>
+</section>
+
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <div class="f-col">
+            <div class="brand footer-brand">
+                <img src="images/ou.png" alt="Logo OU" class="brand-logo small" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+            <p class="fine">© @DateTime.Now.Year OUHCMC. All rights reserved.</p>
+        </div>
+        <div class="f-col">
+            <h4>Liên hệ</h4>
+            <p>97 Võ Văn Tần, P.6, Q.3, TP.HCM</p>
+            <p>Điện thoại: (028) 3930 0210</p>
+            <p>Email: info@ou.edu.vn</p>
+        </div>
+        <div class="f-col">
+            <h4>Liên kết</h4>
+            <ul class="plain">
+                <li><a href="javascript:void(0)" @onclick="GoAbout">Giới thiệu</a></li>
+                <li><a href="javascript:void(0)" @onclick="GoNews">Tin tức & Thông báo</a></li>
+                <li><a href="javascript:void(0)" @onclick="GoGuide">Hướng dẫn sử dụng</a></li>
+            </ul>
+        </div>
+    </div>
+</footer>
+
+<style>
+    :root {
+        --ou-blue: #245093;
+        --ink: #1f2937;
+        --muted: #6b7280;
+        --bg: #fff;
+        --soft: #f4f7fb;
+        --radius: 14px;
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px
+    }
+
+    /* Header */
+    .ou-header {
+        background: var(--ou-blue)
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        gap: 16px
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0
+    }
+
+    .brand-logo {
+        width: 64px;
+        height: 64px;
+        object-fit: contain;
+        display: block
+    }
+
+        .brand-logo.small {
+            width: 40px;
+            height: 40px
+        }
+    /* Times New Roman cho tên trường */
+    .brand-text {
+        color: #fff;
+        font-weight: 700;
+        letter-spacing: .2px;
+        line-height: 1.15;
+        white-space: nowrap;
+        font-size: 16px;
+        font-family: "Times New Roman", Times, serif;
+    }
+
+    .main-nav {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap
+    }
+
+    .nav-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,.85);
+        background: transparent;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .12s,transform .12s
+    }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,.15);
+            transform: translateY(-1px)
+        }
+
+    .nav-active {
+        background: rgba(255,255,255,.18)
+    }
+
+    .nav-btn:active {
+        transform: translateY(0)
+    }
+
+    /* Hero */
+    .hero {
+        background: var(--bg)
+    }
+
+    .hero-inner {
+        display: flex;
+        align-items: center;
+        gap: 40px;
+        padding: 40px 0;
+        flex-wrap: wrap
+    }
+
+    .hero-copy {
+        flex: 1 1 480px;
+        color: var(--ink)
+    }
+    /* Tiêu đề chuẩn (không all-caps) */
+    .hero-title {
+        font-size: 44px;
+        margin: 0 0 10px;
+        line-height: 1.2;
+        font-family: "Times New Roman", Times, serif;
+        font-weight: bold;
+    }
+
+    .hero-subtitle {
+        margin: 0 0 6px;
+        color: var(--muted);
+        line-height: 1.7;
+        max-width: 52ch;
+        font-family: "Times New Roman", Times, serif;
+    }
+
+    .hero-media {
+        flex: 1 1 420px;
+        text-align: center
+    }
+
+    .hero-img {
+        width: 100%;
+        border-radius: var(--radius);
+        box-shadow: 0 10px 24px rgba(0,0,0,.18);
+        display: block
+    }
+
+    /* News */
+    .news {
+        background: #fff;
+        padding: 24px 0
+    }
+
+    .news-inner {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px
+    }
+
+    .section-title {
+        text-align: left;
+        margin: 0 0 10px
+    }
+
+        .section-title.tight h2 {
+            margin: 0
+        }
+
+    .bullet-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px
+    }
+
+        .bullet-list li {
+            padding: 10px 12px;
+            background: #fafafb;
+            border: 1px solid #eef1f6;
+            border-radius: 10px
+        }
+
+        .bullet-list .date {
+            display: inline-block;
+            min-width: 54px;
+            margin-right: 8px;
+            color: var(--ou-blue);
+            font-weight: 700
+        }
+
+    .ghost-btn {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px dashed var(--ou-blue);
+        background: #fff;
+        color: var(--ou-blue);
+        cursor: pointer
+    }
+
+        .ghost-btn:hover {
+            background: #f0f5ff
+        }
+
+    .news-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px
+    }
+
+    .news-card {
+        display: flex;
+        gap: 12px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        overflow: hidden
+    }
+
+        .news-card .thumb {
+            width: 140px;
+            min-height: 90px;
+            background: #eef2ff;
+            background-size: cover;
+            background-position: center
+        }
+
+        .news-card .meta {
+            padding: 10px
+        }
+
+        .news-card h3 {
+            margin: 0 0 6px;
+            font-size: 16px
+        }
+
+    /* Stats */
+    .stats {
+        background: linear-gradient(0deg,#f7f9ff,#ffffff);
+        padding: 20px 0
+    }
+
+    .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 16px
+    }
+
+    .stat {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 18px;
+        text-align: center;
+        box-shadow: 0 4px 14px rgba(0,0,0,.04)
+    }
+
+        .stat .num {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--ou-blue)
+        }
+
+        .stat .lbl {
+            color: #475569
+        }
+
+    /* CTA help & Footer giữ nguyên */
+    .cta-help {
+        background: var(--ou-blue);
+        color: #fff
+    }
+
+    .cta-help-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 22px 0
+    }
+
+    .cta-group {
+        display: flex;
+        gap: 10px
+    }
+
+    .site-footer {
+        background: #0e2e66;
+        color: #e5e7eb
+    }
+
+    .footer-inner {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 24px;
+        padding: 24px 0
+    }
+
+    .footer-brand {
+        align-items: flex-start
+    }
+
+    .f-col h4 {
+        margin: 8px 0
+    }
+
+    .fine {
+        opacity: .8
+    }
+
+    .plain {
+        list-style: none;
+        padding: 0;
+        margin: 0
+    }
+
+        .plain li {
+            margin: 6px 0
+        }
+
+        .plain a {
+            color: #e5e7eb;
+            text-decoration: none
+        }
+
+            .plain a:hover {
+                text-decoration: underline
+            }
+
+    /* Responsive */
+    /* Responsive */
+    @@media (max-width:1024px) {
+        .grid-4 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .news-inner {
+            grid-template-columns: 1fr;
+        }
+
+        .footer-inner {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @@media (max-width:768px) {
+        .brand-logo {
+            width: 48px;
+            height: 48px;
+        }
+
+        .brand-text {
+            font-size: 14px;
+        }
+
+        .hero-title {
+            font-size: 28px;
+        }
+
+        .grid-3 {
+            grid-template-columns: 1fr;
+        }
+
+        .grid-4 {
+            grid-template-columns: 1fr;
+        }
+
+        .footer-inner {
+            grid-template-columns: 1fr;
+        }
+    }
+
+
+    }
+</style>
+
+@code {
+    void GoAbout() => Nav.NavigateTo("/about", forceLoad: true);
+    void GoHome() => Nav.NavigateTo("/", forceLoad: true);
+    void GoLogin() => Nav.NavigateTo("/login", forceLoad: true);
+    void GoNews() => Nav.NavigateTo("/news", forceLoad: true);
+    void GoGuide() => Nav.NavigateTo("/docs", forceLoad: true);
+    void GoSupport() => Nav.NavigateTo("/support", forceLoad: true);
+}

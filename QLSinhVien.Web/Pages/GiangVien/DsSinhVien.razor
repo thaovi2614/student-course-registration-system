@@ -1,0 +1,408 @@
+@page "/gv/dssv"
+@attribute [Authorize(Roles = "GiangVien")]
+
+@inject QLSinhVien.Web.Services.AdminApi Api
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject NavigationManager Nav
+@inject Microsoft.JSInterop.IJSRuntime JS
+
+<div class="gv-bg" aria-hidden="true"></div>
+
+<section class="gv-wrap">
+    <!-- HEADER OU -->
+    <header class="ou-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <img src="images/ou.png" alt="OU" class="brand-logo" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+            <nav class="main-nav">
+                <button class="nav-btn" @onclick='() => Nav.NavigateTo("/gv", true)'>Giảng Viên</button>
+                <button class="nav-btn" @onclick="Logout">Đăng xuất</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- BODY -->
+    <section class="container page">
+        <div class="toolbar">
+            <div>
+                <h1>Danh sách sinh viên</h1>
+                
+            </div>
+
+            <div class="filters">
+                <select class="inp small" @bind="hk">
+                    <option value="HK1">HK1</option>
+                    <option value="HK2">HK2</option>
+                    <option value="He">Hè</option>
+                </select>
+                <input class="inp small" type="number" min="2000" max="2100" @bind="nh" />
+                <input class="inp search" placeholder="Tìm lớp (Mã LHP / Mã môn / Tên môn)…"
+                       @bind="qLop" @bind:event="oninput" />
+                <button class="btn btn-primary" @onclick="ReloadLop" disabled="@busyLop">
+                    @(busyLop ? "Đang tải…" : "Tải lớp")
+                </button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(msg))
+        {
+            <div class="alert @msgKind">@msg</div>
+        }
+
+        <div class="cols">
+            <!-- ==== PANEL TRÁI: LỚP DẠY ==== -->
+            <section class="card">
+                <header class="card-head">
+                    <h4>Lớp học phần (@LopFiltered.Count())</h4>
+                </header>
+
+                <div class="list scroll">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th style="min-width:120px">Mã LHP</th>
+                                <th>Môn</th>
+                                <th style="min-width:160px">Giảng viên</th>
+                                <th class="c" style="width:110px">Sĩ số</th>
+                                <th class="c" style="width:90px">TT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (busyLop)
+                            {
+                                <tr><td colspan="5" class="hint">Đang tải danh sách lớp…</td></tr>
+                            }
+                            else if (LopFiltered.Count() == 0)
+                            {
+                                <tr><td colspan="5" class="hint">Không có lớp phù hợp điều kiện.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var l in LopFiltered)
+                                {
+                                    var sel = selected?.MaLHP == l.MaLHP ? "selected" : "";
+                                    <tr class="@sel" @onclick="@(() => LoadStudents(l))" style="cursor:pointer">
+                                        <td class="bold">@l.MaLHP</td>
+                                        <td>
+                                            <div class="mono">@l.TenMH</div>
+                                            <div class="muted code">(@l.MaMH)</div>
+                                        </td>
+                                        <td>@(string.IsNullOrWhiteSpace(l.TenGV) ? l.MaGV : l.TenGV)</td>
+                                        <td class="c">@l.CurrentQuantity / @l.SoLuongToiDa</td>
+                                        <td class="c">
+                                            <span class="pill @(l.TrangThai == "Mo" ? "ok" : l.TrangThai == "Hoan" ? "warn" : "err")">
+                                                @l.TrangThai
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ==== PANEL PHẢI: SINH VIÊN ==== -->
+            <aside class="card">
+                <header class="card-head">
+                    <div class="head-flex">
+                        <h4>@(selected is null ? "Chưa chọn lớp" : $"SV lớp {selected.MaLHP} – {selected.TenMH}")</h4>
+                        <input class="inp" style="min-width:260px" placeholder="Tìm sinh viên (Mã / tên / email)…"
+                               @bind="qSv" @bind:event="oninput" disabled="@(students.Count == 0)" />
+                    </div>
+                </header>
+
+                @if (selected is not null)
+                {
+                    <div class="info">
+                        <div><b>Học kỳ:</b> @selected.HocKy</div>
+                        <div><b>Năm học:</b> @selected.NamHoc</div>
+                        <div><b>Thứ/Tiết:</b> @selected.Thu, @selected.TietBatDau–@selected.TietKetThuc</div>
+                        <div><b>Phòng:</b> @selected.Phong</div>
+                        <div><b>Giảng viên:</b> @(string.IsNullOrWhiteSpace(selected.TenGV) ? selected.MaGV : selected.TenGV)</div>
+                        <div><b>Sĩ số:</b> @selected.CurrentQuantity / @selected.SoLuongToiDa</div>
+                        <div><b>Trạng thái:</b> @selected.TrangThai</div>
+                    </div>
+                }
+
+                <div class="list scroll">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th style="min-width:120px">Mã SV</th>
+                                <th style="min-width:200px">Họ tên</th>
+                                <th>Email</th>
+                                <th style="min-width:150px">Ngày đăng ký</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (selected is null)
+                            {
+                                <tr><td colspan="4" class="hint">Chọn một lớp bên trái để xem sinh viên.</td></tr>
+                            }
+                            else if (busySv)
+                            {
+                                <tr><td colspan="4" class="hint">Đang tải danh sách sinh viên…</td></tr>
+                            }
+                            else if (SvFiltered.Count() == 0)
+                            {
+                                <tr><td colspan="4" class="hint">Không có sinh viên.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var s in SvFiltered)
+                                {
+                                    <tr>
+                                        <td>@s.MaSV</td>
+                                        <td>@s.HoTen</td>
+                                        <td>@s.Email</td>
+                                        <td>@s.NgayDangKy.ToString("dd/MM/yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </aside>
+        </div>
+    </section>
+</section>
+
+<style>
+    :root { --ou:#245093; --ink:#0f172a; --muted:#64748b; --bord:#e5e7eb; --header-h:72px; }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:#fff;min-height:100svh}
+    .container{max-width:1200px;margin:0 auto;padding:0 24px}
+
+    /* Header */
+    .ou-header{background:var(--ou)}
+    .header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand-logo{width:56px;height:56px;object-fit:contain}
+    .brand-text{color:#fff;font-weight:800;line-height:1.1;white-space:nowrap}
+    .main-nav{display:flex;gap:10px}
+    .nav-btn{padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.85);background:transparent;color:#fff;font-weight:700;cursor:pointer}
+    .nav-btn:hover{background:rgba(255,255,255,.16)}
+
+    /* BG */
+    .gv-bg{position:fixed;top:var(--header-h);left:0;right:0;bottom:0;background:
+        linear-gradient(rgba(0,0,0,.08), rgba(0,0,0,.08)), url("images/back2.png") center/cover no-repeat;z-index:0;pointer-events:none}
+    .gv-wrap{position:relative;z-index:1;padding:20px 0 36px}
+    .page{padding-top:16px}
+
+    .toolbar{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .toolbar h1{margin:0;color:var(--ink);font-size:28px}
+    .sub{color:var(--muted)}
+    .filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+
+    .inp{padding:9px 12px;border:1px solid var(--bord);border-radius:12px;background:#fff;min-width:220px}
+    .inp.small{min-width:110px}
+    .inp.search{min-width:320px}
+
+    .btn{padding:9px 12px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer}
+    .btn[disabled]{opacity:.55;cursor:default}
+    .btn-primary{background:var(--ou);border-color:var(--ou);color:#fff}
+
+    .alert{margin:12px 0;padding:10px 12px;border-radius:12px;border:1px solid;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+    .ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+    .warn{background:#fff7ed;border-color:#fed7aa;color:#7c2d12}
+    .err{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}
+
+    .cols{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-top:12px}
+    .card{background:#fff;border:1px solid var(--bord);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.06);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+    .card-head{padding:14px 14px 8px;border-bottom:1px solid var(--bord)}
+    .card-head h4{margin:0}
+
+    .list{padding:0}
+    .scroll{max-height:calc(100svh - var(--header-h) - 260px);overflow:auto}
+
+    .tbl{width:100%;border-collapse:separate;border-spacing:0}
+    .tbl th,.tbl td{padding:10px;border-top:1px solid #eef2f7;vertical-align:middle}
+    .tbl thead th{position:sticky;top:0;background:#f8fafc;z-index:5;box-shadow:0 1px 0 #eef2f7;border-top:none}
+    .tbl .c{text-align:center}
+    .hint{color:var(--muted);text-align:center;padding:12px}
+    .row.selected{background:#f8fafc}
+    .mono{font-weight:600}
+    .code{font-size:12px}
+    .bold{font-weight:700}
+
+    .pill{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid #e5e7eb;font-size:12px;background:#fff}
+    .pill.ok{background:#e8fff1;color:#0f6a31;border-color:#b6f4cc}
+    .pill.warn{background:#fff6e5;color:#7a3a00;border-color:#ffd8a8}
+    .pill.err{background:#ffecec;color:#8c2b2b;border-color:#ffc5c5}
+
+    .head-flex{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;padding:10px 14px}
+    .tbl-row.selected { background:#f8fafc; }
+    .tbl tbody tr:hover { background:#f6faff; }
+
+
+    @@media (max-width:1024px){
+        .cols{grid-template-columns:1fr}
+        .scroll{max-height:none}
+        .info{grid-template-columns:1fr 1fr}
+    }
+</style>
+
+@code {
+    // ====== State ======
+    string hk = "HK2";
+    int nh = DateTime.Now.Year;
+    string qLop = "";
+    string qSv = "";
+    bool busyLop, busySv;
+    string? msg; string msgKind = "ok";
+
+    string? myMaGV;      // đọc từ JWT
+    string? myTenGV;     // fallback theo họ tên (nếu không có mã)
+
+    // ====== Data ======
+    List<AdminApi.LopHocPhanRow> lops = new();
+    AdminApi.LopHocPhanRow? selected;
+    List<AdminApi.DangKyByLopRow> students = new();
+
+    // ========= Lifecycle =========
+    protected override async Task OnInitializedAsync()
+    {
+        await ReadTeacherFromJwt();
+        await ReloadLop();
+    }
+
+    // ========= Derived lists =========
+    IEnumerable<AdminApi.LopHocPhanRow> LopFiltered =>
+        (lops ?? Enumerable.Empty<AdminApi.LopHocPhanRow>())
+        .Where(IsMyClass) // CHỈ lớp của tôi
+        .Where(l =>
+           string.IsNullOrWhiteSpace(qLop) ||
+           Norm(l.MaLHP).Contains(Norm(qLop)) ||
+           Norm(l.MaMH).Contains(Norm(qLop)) ||
+           Norm(l.TenMH).Contains(Norm(qLop))
+        )
+        .OrderBy(l => l.MaMH).ThenBy(l => l.MaLHP);
+
+    IEnumerable<AdminApi.DangKyByLopRow> SvFiltered =>
+        (students ?? Enumerable.Empty<AdminApi.DangKyByLopRow>())
+        .Where(s =>
+           string.IsNullOrWhiteSpace(qSv) ||
+           Norm(s.MaSV).Contains(Norm(qSv)) ||
+           Norm(s.HoTen).Contains(Norm(qSv)) ||
+           Norm(s.Email).Contains(Norm(qSv))
+        )
+        .OrderBy(s => s.HoTen);
+
+    // ========= Actions =========
+    async Task ReloadLop()
+    {
+        busyLop = true; ClearMsg();
+        try
+        {
+            List<AdminApi.LopHocPhanRow> fetched;
+
+            if (!string.IsNullOrWhiteSpace(myMaGV))
+            {
+                // Ưu tiên filter ở server nếu service hỗ trợ ?maGV=
+                fetched = (await Api.GetLopHocPhanAsync(hk, nh, maGV: myMaGV))?.ToList() ?? new();
+            }
+            else
+            {
+                // Fallback: lấy tất cả rồi lọc ở client theo tên GV
+                fetched = (await Api.GetLopHocPhanAsync(hk, nh))?.ToList() ?? new();
+            }
+
+            lops = fetched.Where(IsMyClass).ToList();
+
+            // giữ lớp đang chọn nếu còn
+            if (selected is not null)
+            {
+                selected = lops.FirstOrDefault(x => x.MaLHP == selected!.MaLHP);
+                if (selected is not null) await LoadStudents(selected);
+                else { students.Clear(); qSv = ""; }
+            }
+        }
+        catch (Exception ex)
+        {
+            SetMsg("❌ Lỗi tải lớp: " + ex.Message, "err");
+            lops.Clear(); students.Clear(); selected = null;
+        }
+        finally { busyLop = false; }
+    }
+
+    async Task LoadStudents(AdminApi.LopHocPhanRow l)
+    {
+        selected = l; qSv = ""; busySv = true; ClearMsg();
+        students.Clear();
+        try
+        {
+            students = (await Api.GetDangKyTheoLopAsync(l.MaLHP))?.ToList() ?? new();
+        }
+        catch (Exception ex)
+        {
+            SetMsg("❌ Không tải được danh sách sinh viên: " + ex.Message, "err");
+        }
+        finally { busySv = false; }
+    }
+
+    // ========= Identity helpers =========
+    async Task ReadTeacherFromJwt()
+    {
+        try
+        {
+            var token = await JS.InvokeAsync<string>("eval", "localStorage.getItem('token') ?? ''");
+            if (string.IsNullOrWhiteSpace(token) || !token.Contains('.')) return;
+
+            var payload = token.Split('.')[1];
+            switch (payload.Length % 4) { case 2: payload += "=="; break; case 3: payload += "="; break; }
+            var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var root = doc.RootElement;
+
+            string? pick(params string[] keys)
+            {
+                foreach (var k in keys)
+                    if (root.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String)
+                        return v.GetString();
+                return null;
+            }
+
+            // Tùy hệ thống, đổi khóa nếu cần
+            myMaGV  = pick("MaGV", "nameid", "unique_name", "sub", "uid");
+            myTenGV = pick("HoTen", "name", "given_name");
+        }
+        catch { /* ignore */ }
+    }
+
+    bool IsMyClass(QLSinhVien.Web.Services.AdminApi.LopHocPhanRow l)
+    {
+        if (!string.IsNullOrWhiteSpace(myMaGV) &&
+            string.Equals(l.MaGV, myMaGV, StringComparison.OrdinalIgnoreCase)) return true;
+
+        if (!string.IsNullOrWhiteSpace(myTenGV) && !string.IsNullOrWhiteSpace(l.TenGV) &&
+            string.Equals(Norm(l.TenGV), Norm(myTenGV))) return true;
+
+        return false;
+    }
+
+    // ========= Utils =========
+    static string Norm(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        var d = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(s.Length);
+        foreach (var ch in d)
+        {
+            var cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (cat != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(ch);
+        }
+        return sb.ToString().Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant();
+    }
+
+    void SetMsg(string text, string kind) { msg = text; msgKind = kind; }
+    void ClearMsg() { msg = null; }
+
+    async Task Logout() { try { await Auth.LogoutAsync(); } catch { } Nav.NavigateTo("/login", true); }
+}

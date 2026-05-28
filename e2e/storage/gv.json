@@ -1,0 +1,18 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:5142",
+      "localStorage": [
+        {
+          "name": "profile",
+          "value": "{\"maGV\":\"GV004\",\"hoTen\":\"Nguy\\u1EC5n Th\\u1ECB Vi\",\"email\":\"nguyenvanvi@gmail.com\"}"
+        },
+        {
+          "name": "token",
+          "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJHVjAwNCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiR1YwMDQiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJHaWFuZ1ZpZW4iLCJleHAiOjE3ODAwMTIxMDYsImlzcyI6InlvdXItYXBwIiwiYXVkIjoieW91ci1hcHAtdXNlcnMifQ.UhnGZbd_FZDyqL_E0jb42UWvp3APYxc8A2w-B-Tti_8"
+        }
+      ]
+    }
+  ]
+}

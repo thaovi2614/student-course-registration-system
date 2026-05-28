@@ -1,0 +1,439 @@
+﻿@page "/sv/tkb"
+@attribute [Authorize(Roles = "SinhVien")]
+@inject QLSinhVien.Web.Services.SinhVienApi Api
+@inject NavigationManager Nav
+@inject QLSinhVien.Web.Services.AuthApi Auth
+
+<div class="sv-bg" aria-hidden="true"></div>
+
+<section class="sv-wrap">
+    <!-- Header giữ nguyên style -->
+    <header class="ou-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <img src="images/ou.png" alt="OU" class="brand-logo" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+
+            <nav class="main-nav">
+                <button type="button" class="nav-btn" @onclick="ToSV">Sinh Viên</button>
+                <button type="button" class="nav-btn" @onclick="ToDangKy">Đăng ký môn học</button>
+                <button type="button" class="nav-btn" @onclick="ToMonHocMo">Môn học / Lớp mở</button>
+                <button type="button" class="nav-btn" @onclick="Logout">Đăng xuất</button>
+            </nav>
+        </div>
+    </header>
+
+    <section class="container tkb-wrap">
+        <div class="titlebar">
+            @* <h1>Thời khóa biểu</h1> *@
+            <h1 class="text-3xl font-bold">@("Thời khóa biểu")</h1>
+
+
+            <div class="filters">
+                <label>
+                    Học kỳ
+                    <InputSelect @bind-Value="hocKy">
+                        <option value="HK1">HK1</option>
+                        <option value="HK2">HK2</option>
+                        
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Năm học
+                    <InputNumber @bind-Value="namHoc" />
+                </label>
+
+                <button class="btn btn-primary" @onclick="Load" disabled="@busy">
+                    @(busy ? "Đang tải…" : "Tải lại")
+                </button>
+            </div>
+        </div>
+
+        @if (busy && data is null)
+        {
+            <div class="skeleton-grid">
+                @for (var k = 0; k < 4; k++)
+                {
+                    <div class="skeleton-card"></div>
+                }
+            </div>
+        }
+        else if (groups.Count == 0)
+        {
+            <div class="empty">
+                <span class="empty-ic">📭</span>
+                <div>Chưa có lịch cho <b>@hocKy/@namHoc</b>.</div>
+            </div>
+        }
+        else
+        {
+            <div class="week-grid">
+                @foreach (var g in groups)
+                {
+                    <section class="day-col">
+                        <header class="day-h">@DayTitle(g.Thu)</header>
+
+                        @foreach (var i in g.Items)
+                        {
+                            <article class="tkb-card">
+                                <div class="mh">
+                                    <span class="chip">@i.MaMH</span>
+                                    @i.TenMH
+                                </div>
+
+                                <div class="meta">
+                                    <div><span class="tag">Lớp HP</span> @i.MaLHP</div>
+                                    <div><span class="tag">Tiết</span> @i.TietBatDau–@i.TietKetThuc</div>
+                                    <div><span class="tag">Phòng</span> @(string.IsNullOrWhiteSpace(i.Phong) ? "—" : i.Phong)</div>
+                                </div>
+
+                                <div class="teacher">
+                                    <span class="tag">Giảng viên</span> @i.GiangVien
+                                </div>
+                            </article>
+                        }
+                    </section>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+<style>
+    :root {
+        --ou: #245093;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --bord: #e5e7eb;
+        --glass: rgba(255,255,255,.65);
+        --radius: 14px;
+        --header-h: 72px;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100svh;
+        background: #fff
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px
+    }
+
+    /* Header giữ nguyên vibe */
+    .ou-header {
+        background: var(--ou)
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px
+    }
+
+    .brand-logo {
+        width: 56px;
+        height: 56px;
+        object-fit: contain
+    }
+
+    .brand-text {
+        color: #fff;
+        font-weight: bold;
+        line-height: 1.1;
+        white-space: nowrap
+    }
+
+    .main-nav {
+        display: flex;
+        gap: 10px
+    }
+
+    .nav-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,.85);
+        background: transparent;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer
+    }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,.16)
+        }
+
+    /* Nền sóng như /sv */
+    .sv-bg {
+        position: fixed;
+        top: var(--header-h);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        /*background: url('/images/back2.png') center/cover no-repeat, linear-gradient(0deg,#f1f4f9,#ffffff); */
+        background: linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.15)), /* chỉnh độ tối tại đây */
+        url("images/back2.png") center / cover no-repeat; 
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .sv-wrap {
+        position: relative;
+        z-index: 1;
+        padding: 20px 0 36px
+    }
+
+    /* Title + filters */
+    .tkb-wrap {
+        padding-top: 18px
+    }
+
+    .titlebar {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap
+    }
+
+        .titlebar h1 {
+            margin: 0;
+            color: var(--ink);
+            font-size: 28px
+        }
+
+    .filters {
+        display: flex;
+        align-items: end;
+        gap: 12px;
+        flex-wrap: wrap
+    }
+
+        .filters label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            color: #334155;
+            font-weight: bold
+        }
+
+        .filters select, .filters input {
+            padding: 9px 12px;
+            border: 1px solid var(--bord);
+            border-radius: 12px;
+            min-width: 130px;
+            background: #fff
+        }
+
+    .btn {
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-weight: bold;
+        cursor: pointer
+    }
+
+    .btn-primary {
+        background: var(--ou);
+        border: 1px solid var(--ou);
+        color: #fff
+    }
+
+        .btn-primary[disabled] {
+            opacity: .6;
+            cursor: default
+        }
+
+    /* Empty / skeleton */
+    .empty {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        background: #fff;
+        border: 1px solid var(--bord);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 12px
+    }
+
+    .empty-ic {
+        font-size: 20px
+    }
+
+    .skeleton-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(240px,1fr));
+        gap: 14px;
+        margin-top: 12px
+    }
+
+    .skeleton-card {
+        height: 120px;
+        border-radius: 12px;
+        background: linear-gradient(90deg,#eef2f7 25%,#f6f8fb 37%,#eef2f7 63%);
+        animation: sh 1.2s infinite
+    }
+
+    @@keyframes sh {
+        0% {
+            background-position: -200px 0
+        }
+
+        100% {
+            background-position: calc(200px + 100%) 0
+        }
+    }
+
+    /* Week columns */
+    .week-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(270px,1fr));
+        gap: 18px;
+        margin-top: 14px
+    }
+
+    .day-col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px
+    }
+
+    .day-h {
+        font-weight: bold;
+        color: #334155;
+        letter-spacing: .2px
+    }
+
+    /* Glass cards */
+    .tkb-card {
+        background: var(--glass);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(226,232,240,.8);
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 8px 24px rgba(0,0,0,.06);
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+        .tkb-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0,0,0,.09)
+        }
+
+    .mh {
+        font-weight: bold;
+        margin-bottom: 8px;
+        color: #0b1220;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap
+    }
+
+    .chip {
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: #e9effa;
+        border: 1px solid #d7e3fb;
+        color: #1e3a8a;
+        font-weight: bold;
+        font-size: 12px
+    }
+
+    .meta {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 8px;
+        row-gap: 4px;
+        margin-bottom: 6px;
+        color: #111827
+    }
+
+    .tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #475569;
+        font-weight: bold;
+        font-size: 12px;
+        margin-right: 6px
+    }
+
+    .teacher {
+        color: #111827
+    }
+
+    /* Responsive */
+    @@media (max-width:768px) {
+        .titlebar {
+            align-items: start
+        }
+    }
+  
+    
+
+    
+</style>
+
+@code {
+    string hocKy = "HK2";
+    int namHoc = DateTime.Now.Year;
+
+    QLSinhVien.Web.Services.SinhVienApi.TkbResponse? data;
+    List<DayGroup> groups = new();
+    bool busy;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    async Task Load()
+    {
+        busy = true;
+        data = await Api.GetTkbAsync(hocKy, namHoc);
+        groups = (data?.items ?? Array.Empty<QLSinhVien.Web.Services.SinhVienApi.TkbItem>())
+                 .GroupBy(x => x.Thu)
+                 .OrderBy(g => g.Key == 8 ? 8 : g.Key)
+                 .Select(g => new DayGroup(g.Key, g.OrderBy(x => x.TietBatDau).ToList()))
+                 .ToList();
+        busy = false;
+        StateHasChanged();
+    }
+
+    // Điều hướng – tránh string trong @onclick để không lỗi dấu ngoặc
+    void ToSV() => Nav.NavigateTo("/sv", true);
+    void ToDangKy() => Nav.NavigateTo("/sv/dangky", true);
+    void ToMonHocMo() => Nav.NavigateTo("/sv/monhocmo", true);
+
+    async Task Logout()
+    {
+        try { await Auth.LogoutAsync(); } catch { }
+        Nav.NavigateTo("/login", true);
+    }
+
+    static string DayTitle(int thu) => thu == 8 ? "Chủ nhật" : $"Thứ {thu}";
+
+    public sealed record DayGroup(int Thu, List<QLSinhVien.Web.Services.SinhVienApi.TkbItem> Items);
+    
+}

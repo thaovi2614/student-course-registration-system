@@ -1,0 +1,441 @@
+@page "/admin/dssv-lop"
+@attribute [Authorize(Roles = "Admin,GiangVien")]
+
+@inject QLSinhVien.Web.Services.AdminApi Api
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject NavigationManager Nav
+
+<!-- Background -->
+<div class="bg" aria-hidden="true"></div>
+
+<section class="wrap">
+    <!-- ===== HEADER ===== -->
+    <header class="topbar">
+        <div class="container bar-inner">
+            <div class="brand">
+                <img src="images/ou.png" alt="OU" />
+                <div class="title">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="ghost" @onclick='() => Nav.NavigateTo("/admin", true)'>Admin</button>
+                <button class="ghost" @onclick="Logout">Đăng xuất</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== BODY ===== -->
+    <section class="container page">
+        <div class="toolbar">
+            <div class="headline">
+                <h1>Danh sách sinh viên theo lớp</h1>
+                <p>Quản lý lớp, xem sĩ số & danh sách sinh viên theo học</p>
+            </div>
+
+            <div class="filters">
+                <select class="inp sm" @bind="hk">
+                    <option value="HK1">HK1</option>
+                    <option value="HK2">HK2</option>
+                    <option value="He">Hè</option>
+                </select>
+
+                <input class="inp sm" type="number" min="2000" max="2100" @bind="nh" />
+
+                <div class="search">
+                    <span class="i">🔎</span>
+                    <input class="inp" placeholder="Tìm lớp (Mã LHP / Môn / GV)…"
+                           @bind="qLop" @bind:event="oninput" />
+                </div>
+
+                <button class="btn primary" @onclick="ReloadLop" disabled="@busyLop">
+                    @(busyLop ? "Đang tải…" : "Tải lớp")
+                </button>
+                <button class="btn" @onclick="ClearFilters" disabled="@busyLop">Xoá lọc</button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(msg))
+        {
+            <div class="alert @msgKind">@msg</div>
+        }
+
+        <div class="cols">
+            <!-- ===== DANH SÁCH LỚP ===== -->
+            <section class="card">
+                <header class="card-head">
+                    <h4><span class="dot"></span> Lớp (@LopFiltered.Count())</h4>
+                </header>
+
+                <div class="list scroll">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th style="min-width:120px">Mã LHP</th>
+                                <th>Môn</th>
+                                <th style="min-width:160px">Giảng viên</th>
+                                <th class="c" style="width:160px">Sĩ số</th>
+                                <th class="c" style="width:90px">TT</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (LopFiltered.Count() == 0)
+                            {
+                                <tr><td colspan="5" class="hint">Không có dữ liệu.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var l in LopFiltered)
+                                {
+                                    var isSel = selected?.MaLHP == l.MaLHP;
+                                    var pct = l.SoLuongToiDa > 0
+                                        ? (int)Math.Round(100.0 * l.CurrentQuantity / (double)l.SoLuongToiDa) : 0;
+
+                                    <tr class="lhp-row@(isSel ? " is-sel" : "")" @onclick="@(() => LoadStudents(l))">
+
+                                        <td>
+                                            <div class="code">@l.MaLHP</div>
+                                        </td>
+
+                                        <td>
+                                            <div class="mono">@l.TenMH</div>
+                                            <div class="sub">@l.MaMH</div>
+                                        </td>
+
+                                        <td>
+                                            @(string.IsNullOrWhiteSpace(l.TenGV) ? l.MaGV : l.TenGV)
+                                        </td>
+
+                                        <td class="c">
+                                            <div class="cap" title="@($"{l.CurrentQuantity}/{l.SoLuongToiDa}")">
+                                                <div class="bar" style="width:@pct%"></div>
+                                                <span>@l.CurrentQuantity / @l.SoLuongToiDa</span>
+                                            </div>
+                                        </td>
+
+                                        <td class="c">
+                                            <span class="badge @StatusClass(l.TrangThai)">@l.TrangThai</span>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ===== DANH SÁCH SINH VIÊN ===== -->
+            <aside class="card">
+                <header class="card-head">
+                    <div class="head-flex">
+                        <h4>@(selected is null ? "Chưa chọn lớp" : $"SV lớp {selected.MaLHP} – {selected.TenMH}")</h4>
+
+                        <div class="search" style="min-width:280px">
+                            <span class="i">🔎</span>
+                            <input class="inp" placeholder="Tìm SV (Mã / tên / email)…"
+                                   @bind="qSv" @bind:event="oninput"
+                                   disabled="@(students.Count == 0)" />
+                        </div>
+                    </div>
+                </header>
+
+                @if (selected is not null)
+                {
+                    <div class="info">
+                        <div><b>Học kỳ:</b> @selected.HocKy</div>
+                        <div><b>Năm học:</b> @selected.NamHoc</div>
+                        <div><b>Thứ/Tiết:</b> @selected.Thu, @selected.TietBatDau–@selected.TietKetThuc</div>
+                        <div><b>Phòng:</b> @selected.Phong</div>
+                        <div><b>Giảng viên:</b> @(string.IsNullOrWhiteSpace(selected.TenGV) ? selected.MaGV : selected.TenGV)</div>
+                        <div><b>Sĩ số:</b> @selected.CurrentQuantity / @selected.SoLuongToiDa</div>
+                        <div><b>Trạng thái:</b> <span class="badge @StatusClass(selected.TrangThai)">@selected.TrangThai</span></div>
+                    </div>
+                }
+
+                <div class="list scroll">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th style="min-width:120px">Mã SV</th>
+                                <th style="min-width:220px">Họ tên</th>
+                                <th>Email</th>
+                                <th style="min-width:150px">Ngày đăng ký</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (selected is null)
+                            {
+                                <tr><td colspan="4" class="hint">Chọn một lớp bên trái để xem sinh viên.</td></tr>
+                            }
+                            else if (busySv)
+                            {
+                                <tr><td colspan="4" class="hint">Đang tải danh sách…</td></tr>
+                            }
+                            else if (SvFiltered.Count() == 0)
+                            {
+                                <tr><td colspan="4" class="hint">Không có sinh viên.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var s in SvFiltered)
+                                {
+                                    <tr>
+                                        <td class="code">@s.MaSV</td>
+                                        <td>@s.HoTen</td>
+                                        <td>@s.Email</td>
+                                        <td>@s.NgayDangKy.ToString("dd/MM/yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </aside>
+        </div>
+    </section>
+</section>
+
+<style>
+    :root{
+        --brand:#245093;
+        --ink:#0f172a;
+        --muted:#6b7280;
+        --line:#e6e9f2;
+        --card:#ffffff;
+        --bg1:#f6f8fd;
+        --ok:#16a34a; --warn:#d97706; --err:#b91c1c;
+        --glass:rgba(255,255,255,.7);
+        --radius:16px;
+        --header-h:72px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:#fff;color:var(--ink);min-height:100svh;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+
+    .container{max-width:1200px;margin:0 auto;padding:0 24px}
+
+    /* ==== BG ==== */
+    .bg{
+        position:fixed;inset:0;
+        background:
+            radial-gradient(1000px 500px at 100% 100%, #e9eefc 0%, transparent 60%),
+            radial-gradient(900px 500px at 0% 100%, #eaf7ff 0%, transparent 60%),
+            linear-gradient(0deg,#f9fbff,#ffffff);
+        z-index:0; pointer-events:none;
+    }
+
+    /* ==== WRAP ==== */
+    .wrap{position:relative;z-index:1}
+
+    /* ==== TOPBAR ==== */
+    .topbar{
+        position:sticky; top:0; z-index:50;
+        backdrop-filter:saturate(180%) blur(10px);
+        background: linear-gradient(180deg, rgba(36,80,147,.9), rgba(36,80,147,.85));
+        box-shadow: 0 2px 16px rgba(0,0,0,.08);
+    }
+    .bar-inner{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.15))}
+    .brand .title{color:#fff;font-weight:800;line-height:1.1;white-space:nowrap}
+    .actions{display:flex;gap:10px}
+    .ghost{
+        border:1px solid rgba(255,255,255,.8);
+        color:#fff;background:transparent;
+        padding:8px 12px;border-radius:12px;cursor:pointer;font-weight:700
+    }
+    .ghost:hover{background:rgba(255,255,255,.12)}
+
+    /* ==== PAGE ==== */
+    .page{padding:20px 0 36px}
+    .toolbar{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .headline h1{margin:0 0 4px;font-size:26px}
+    .headline p{margin:0;color:var(--muted);font-size:13px}
+
+    .filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .inp{
+        border:1px solid var(--line); background:#fff; border-radius:12px;
+        padding:10px 12px; min-width:220px; outline:none;
+        box-shadow:0 1px 0 #f3f4f7 inset;
+    }
+    .inp:focus{border-color:#c9d4ff; box-shadow:0 0 0 3px rgba(100,120,255,.12)}
+    .sm{min-width:110px}
+    .btn{
+        border:1px solid var(--line); background:#fff; color:var(--ink);
+        padding:10px 12px; border-radius:12px; font-weight:700; cursor:pointer
+    }
+    .btn.primary{background:var(--brand); color:#fff; border-color:var(--brand)}
+    .btn[disabled]{opacity:.55; cursor:default}
+
+    .search{position:relative;display:flex;align-items:center}
+    .search .i{position:absolute;left:10px;opacity:.6}
+    .search .inp{padding-left:32px}
+
+    .alert{margin:14px 0; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#fff; box-shadow:0 4px 16px rgba(24,35,67,.04)}
+    .ok{border-color:#a7f3d0;background:#ecfdf5;color:#065f46}
+    .warn{border-color:#fed7aa;background:#fff7ed;color:#7c2d12}
+    .err{border-color:#fecaca;background:#fef2f2;color:#7f1d1d}
+
+    /* ==== CARDS ==== */
+    .cols{display:grid;grid-template-columns:1.2fr 1fr; gap:18px; margin-top:14px}
+    .card{
+        border:1px solid var(--line); border-radius:var(--radius); background:var(--card);
+        box-shadow: 0 10px 30px rgba(24,35,67,.07);
+        display:flex;flex-direction:column; min-height:0; overflow:hidden
+    }
+    .card-head{padding:14px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff, #fafbff)}
+    .card-head h4{margin:0;display:flex;align-items:center;gap:8px}
+    .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#60a5fa;box-shadow:0 0 0 4px rgba(96,165,250,.15)}
+
+    /* ==== TABLE ==== */
+    .list{padding:0}
+    .scroll{max-height: calc(100svh - 260px); overflow:auto}
+    .tbl{width:100%;border-collapse:separate;border-spacing:0}
+    .tbl thead th{
+        position:sticky; top:0; z-index:3;
+        background:#f7f9ff;
+        border-top:none;
+        box-shadow:0 1px 0 var(--line);
+    }
+    .tbl th,.tbl td{padding:12px 12px;border-top:1px solid var(--line);vertical-align:middle}
+    .tbl .c{text-align:center}
+    .hint{color:var(--muted);text-align:center;padding:14px}
+
+    /* lhp-rows */
+    .lhp-row{ transition:background .15s, box-shadow .15s; cursor:pointer }
+.lhp-row:hover{ background:#f8fbff }
+.lhp-row.is-sel{ background:#f3f6ff; box-shadow:inset 4px 0 0 #8aa2ff }
+    /* cells */
+    .code{font-weight:800;letter-spacing:.3px}
+    .mono{font-weight:700}
+    .sub{font-size:12px;color:var(--muted)}
+
+    /* cap pill */
+    .cap{
+        position:relative;height:24px;border-radius:999px;background:#f1f5f9;
+        display:flex;align-items:center;justify-content:center;
+        font-size:12px;font-weight:800;color:#334155; overflow:hidden
+    }
+    .cap .bar{position:absolute;left:0;top:0;bottom:0;background:#dbeafe;border-radius:999px}
+    .cap span{position:relative;z-index:1}
+
+    /* badges */
+    .badge{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid #e2e8f0}
+    .badge.mo{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+    .badge.dong{background:#eef2f7;color:#334155}
+    .badge.hoan{background:#fff7ed;color:#7c2d12}
+
+    /* info grid */
+    .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;padding:12px 16px}
+
+    @@media (max-width: 1024px){
+        .cols{grid-template-columns:1fr}
+        .scroll{max-height:none}
+        .info{grid-template-columns:1fr 1fr}
+    }
+</style>
+
+@code {
+    // ===== State =====
+    string hk = "HK2";
+    int nh = DateTime.Now.Year;
+    string qLop = "";
+    string qSv = "";
+    bool busyLop, busySv;
+    string? msg; string msgKind = "ok";
+
+    // ===== Data =====
+    List<QLSinhVien.Web.Services.AdminApi.LopHocPhanRow> lops = new();
+    QLSinhVien.Web.Services.AdminApi.LopHocPhanRow? selected;
+    List<QLSinhVien.Web.Services.AdminApi.DangKyByLopRow> students = new();
+
+    IEnumerable<QLSinhVien.Web.Services.AdminApi.LopHocPhanRow> LopFiltered =>
+        lops.Where(l =>
+            string.IsNullOrWhiteSpace(qLop) ||
+            Norm(l.MaLHP).Contains(Norm(qLop)) ||
+            Norm(l.MaMH).Contains(Norm(qLop)) ||
+            Norm(l.TenMH).Contains(Norm(qLop)) ||
+            Norm(l.MaGV).Contains(Norm(qLop)) ||
+            Norm(l.TenGV).Contains(Norm(qLop))
+        ).OrderBy(l => l.MaMH).ThenBy(l => l.MaLHP);
+
+    IEnumerable<QLSinhVien.Web.Services.AdminApi.DangKyByLopRow> SvFiltered =>
+        students.Where(s =>
+            string.IsNullOrWhiteSpace(qSv) ||
+            Norm(s.MaSV).Contains(Norm(qSv)) ||
+            Norm(s.HoTen).Contains(Norm(qSv)) ||
+            Norm(s.Email).Contains(Norm(qSv))
+        ).OrderBy(s => s.HoTen);
+
+    protected override async Task OnInitializedAsync() => await ReloadLop();
+
+    async Task ReloadLop()
+    {
+        busyLop = true; ClearMsg();
+        try
+        {
+            lops = (await Api.GetLopHocPhanAsync(hk, nh))?.ToList() ?? new();
+
+            if (selected is not null)
+            {
+                selected = lops.FirstOrDefault(x => x.MaLHP == selected!.MaLHP);
+                if (selected is not null) await LoadStudents(selected);
+                else { students.Clear(); qSv = ""; }
+            }
+        }
+        catch (Exception ex)
+        {
+            SetMsg("❌ Lỗi tải lớp: " + ex.Message, "err");
+            lops.Clear(); students.Clear(); selected = null;
+        }
+        finally { busyLop = false; }
+    }
+
+    async Task LoadStudents(QLSinhVien.Web.Services.AdminApi.LopHocPhanRow l)
+    {
+        selected = l; qSv = ""; busySv = true; ClearMsg();
+        students.Clear();
+        try
+        {
+            students = (await Api.GetDangKyTheoLopAsync(l.MaLHP))?.ToList() ?? new();
+        }
+        catch (Exception ex)
+        {
+            SetMsg("❌ Không tải được danh sách sinh viên: " + ex.Message, "err");
+        }
+        finally { busySv = false; }
+    }
+
+    void ClearFilters(){ qLop = ""; qSv = ""; }
+
+    // search normalization (không dấu)
+    static string Norm(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        var d = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(s.Length);
+        foreach (var ch in d)
+        {
+            var cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (cat != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(ch);
+        }
+        return sb.ToString().Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant();
+    }
+
+    string StatusClass(string? s) =>
+        (s ?? "").Trim().ToLowerInvariant() switch
+        {
+            "mo" => "mo",
+            "dong" => "dong",
+            "hoan" => "hoan",
+            _ => ""
+        };
+
+    void SetMsg(string text, string kind){ msg = text; msgKind = kind; }
+    void ClearMsg(){ msg = null; }
+
+    async Task Logout(){ try{ await Auth.LogoutAsync(); } catch { } Nav.NavigateTo("/login", true); }
+}

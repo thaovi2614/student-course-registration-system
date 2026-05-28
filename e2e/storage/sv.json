@@ -1,0 +1,18 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:5142",
+      "localStorage": [
+        {
+          "name": "profile",
+          "value": "{\"maSV\":\"SV001\",\"hoTen\":\"Tr\\u1EA7n \\u0110\\u00ECnh H\\u00F9ng\",\"email\":\"trandinhhung@gmail.com\"}"
+        },
+        {
+          "name": "token",
+          "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJTVjAwMSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiU1YwMDEiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJTaW5oVmllbiIsImV4cCI6MTc4MDAxMjEwNiwiaXNzIjoieW91ci1hcHAiLCJhdWQiOiJ5b3VyLWFwcC11c2VycyJ9.IRkhrpSNXR1fN95-quxG_InsK6d8_K2x6BerKudnxJM"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,650 @@
+﻿@page "/sv/dangky"
+@attribute [Authorize(Roles = "SinhVien")]
+@inject QLSinhVien.Web.Services.SinhVienApi Api
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject NavigationManager Nav
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Net
+
+<div class="sv-bg" aria-hidden="true"></div>
+
+<section class="sv-wrap">
+    <!-- Header -->
+    <header class="ou-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <img src="images/ou.png" alt="OU" class="brand-logo" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+
+            <nav class="main-nav">
+                <button type="button" class="nav-btn" @onclick="ToTkb">Thời khoá biểu</button>
+                <button type="button" class="nav-btn active">Đăng ký môn học</button>
+                <button type="button" class="nav-btn" @onclick="ToMonHocMo">Danh sách môn học</button>
+                <button type="button" class="nav-btn" @onclick="Logout">Đăng xuất</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Content -->
+    <section class="container page">
+        <div class="toolbar">
+            <h1>Đăng ký môn học</h1>
+
+            <div class="filters">
+                <label>
+                    Học kỳ
+                    <InputSelect @bind-Value="hk">
+                        <option value="HK1">HK1</option>
+                        <option value="HK2">HK2</option>
+                        <option value="He">Hè</option>
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Năm học
+                    <InputNumber @bind-Value="nh" />
+                </label>
+
+                <label>
+                    Mã môn
+                    <InputText @bind-Value="filterMaMH" placeholder="VD: MH001 " />
+                </label>
+
+                <button class="btn btn-primary" @onclick="Reload" disabled="@busy">
+                    @(busy ? "Đang tải…" : "Lọc / Tải lại")
+                </button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(msg))
+        {
+            <div class="alert @msgKind">
+                <span class="x" @onclick="(()=> msg=null)">✕</span>
+                @msg
+            </div>
+        }
+
+        <div class="cols">
+            <!-- LỚP MỞ -->
+            <section class="card">
+                <header class="card-head">
+                    <h4>Lớp học phần mở</h4>
+                    <div class="sub">
+                        Cửa đăng ký:
+                        @if (cfg is null)
+                        {
+                            <b>—</b>
+                        }
+                        else
+                        {
+                            <b class="@(cfgOpen ? "text-ok" : "text-warn")">
+                                @(cfgOpen ? "Đang mở" : "Đang đóng")
+                            </b>
+                            //<span> — @cfg!.NgayBatDau:dd/MM HH:mm → @cfg!.NgayKetThuc:dd/MM HH:mm</span>
+                            <span>
+                                — @cfg!.NgayBatDau.ToString("dd/MM HH:mm")
+                                → @cfg!.NgayKetThuc.ToString("dd/MM HH:mm")
+                            </span>
+
+                        }
+                    </div>
+                </header>
+
+                <div class="list scroll">
+                    @if (busy)
+                    {
+                        <div class="hint">Đang tải danh sách lớp…</div>
+                    }
+                    else if (rows.Count == 0)
+                    {
+                        <div class="hint">Không có lớp học phần phù hợp.</div>
+                    }
+                    else
+                    {
+                        <table class="tbl">
+                            <thead>
+                                <tr>
+                                    <th>Mã LHP</th>
+                                    <th>Môn học</th>
+                                    <th>Thứ</th>
+                                    <th>Tiết</th>
+                                    <th>Phòng</th>
+                                    <th>Sĩ số</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var r in rows)
+                                {
+                                    var full = r.CurrentQuantity >= r.SoLuongToiDa;
+                                    var sameClass = regLHP.Contains(r.MaLHP);
+                                    var sameCourse = regs.Any(x => x.MaMH == r.MaMH && x.TrangThai == "DangHoc");
+                                    var timeClash = regs.Any(x => x.TrangThai == "DangHoc" && x.Thu == r.Thu &&
+                                    !(r.TietKetThuc < x.TietBatDau || r.TietBatDau > x.TietKetThuc));
+
+                                    var disabled = !cfgOpen || full || sameClass || sameCourse || timeClash || busy;
+                                    string title =
+                                    !cfgOpen ? "Ngoài thời gian đăng ký" :
+                                    full ? "Lớp đã đủ sĩ số" :
+                                    sameClass ? "Bạn đã đăng ký đúng lớp này" :
+                                    sameCourse ? "Bạn đã đăng ký môn này ở lớp khác" :
+                                    timeClash ? "Trùng lịch với môn đã đăng ký" : "";
+
+                                    <tr>
+                                        <td>@r.MaLHP</td>
+                                        <td>@r.TenMH (@r.MaMH)</td>
+                                        <td class="c">@r.Thu</td>
+                                        <td class="c">@r.TietBatDau–@r.TietKetThuc</td>
+                                        <td class="c">@r.Phong</td>
+                                        <td class="c">@r.CurrentQuantity / @r.SoLuongToiDa</td>
+                                        <td class="c">
+                                            <button class="btn"
+                                                    disabled="@disabled"
+                                                    title="@title"
+                                                    @onclick="@(()=>DangKy(r.MaLHP))">
+                                                Đăng ký
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </section>
+
+            <!-- ĐÃ ĐĂNG KÝ -->
+            <aside class="card">
+                <header class="card-head">
+                    <h4>Đã đăng ký (@hk/@nh)</h4>
+                    <div class="sub">Các môn đã chọn sẽ xuất hiện tại đây.</div>
+                </header>
+
+                <div class="list scroll">
+                    @if (busy)
+                    {
+                        <div class="hint">Đang tải đăng ký…</div>
+                    }
+                    else if (regs.Count == 0)
+                    {
+                        <div class="hint">Chưa có môn nào.</div>
+                    }
+                    else
+                    {
+                        @foreach (var i in regs.OrderBy(x => x.Thu).ThenBy(x => x.TietBatDau))
+                        {
+                            var canCancel = cfgOpen && i.TrangThai == "DangHoc";
+                            <article class="reg-item">
+                                <div class="title">
+                                    <span class="chip">@i.MaMH</span>
+                                    <b>@i.TenMH</b>
+                                </div>
+                                <div class="meta">
+                                    <span>• Lớp: <b>@i.MaLHP</b></span>
+                                    <span>• Thứ @i.Thu</span>
+                                    <span>• Tiết @i.TietBatDau–@i.TietKetThuc</span>
+                                    <span>• Phòng @((string.IsNullOrWhiteSpace(i.Phong) ? "—" : i.Phong))</span>
+                                    @* @if (i.NgayDangKy != default)
+                                    {
+                                        <span>• ĐK lúc @i.NgayDangKy:dd/MM/yyyy HH:mm</span>
+                                    } *@
+                                    @if (i.NgayDangKy != default)
+                                    {
+                                        var when = i.NgayDangKy;
+                                        // Nếu when là UTC thì đưa về local:
+                                        if (when.Kind == DateTimeKind.Utc) when = when.ToLocalTime();
+
+                                        <span>• ĐK lúc @when.ToString("dd/MM/yyyy HH:mm")</span>
+                                    }
+
+                                </div>
+                                <div class="act">
+                                    <button class="btn danger"
+                                            disabled="@(!canCancel || busy)"
+                                            title="@(!cfgOpen ? "Ngoài thời gian hủy" : (i.TrangThai != "DangHoc" ? "Không thể hủy" : "Hủy môn này"))"
+                                            @onclick="@(()=>Huy(i.Id))">
+                                        Hủy
+                                    </button>
+                                </div>
+                            </article>
+                        }
+                    }
+                </div>
+            </aside>
+        </div>
+    </section>
+</section>
+
+<style>
+    :root {
+        --ou: #245093;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --bord: #e5e7eb;
+        --ok: #16a34a;
+        --warn: #d97706;
+        --err: #b91c1c;
+        --header-h: 72px;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100svh;
+        background: #fff
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px
+    }
+
+    /* Header giữ nguyên */
+    .ou-header {
+        background: var(--ou)
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px
+    }
+
+    .brand-logo {
+        width: 56px;
+        height: 56px;
+        object-fit: contain
+    }
+
+    .brand-text {
+        color: #fff;
+        font-weight: bold;
+        line-height: 1.1;
+        white-space: nowrap
+    }
+
+    .main-nav {
+        display: flex;
+        gap: 10px
+    }
+
+    .nav-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,.85);
+        background: transparent;
+        color: #fff;
+        font-weight: bold;
+        cursor: pointer
+    }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,.16)
+        }
+
+        .nav-btn.active {
+            background: rgba(255,255,255,.18)
+        }
+
+    /* Background giống login */
+    .sv-bg {
+        position: fixed;
+        top: var(--header-h);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(0deg,#f1f4f9,#ffffff), url('/images/back2.png') center/cover no-repeat;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .sv-wrap {
+        position: relative;
+        z-index: 1;
+        padding: 20px 0 36px
+    }
+
+    /* Page + toolbar */
+    .page {
+        padding-top: 16px
+    }
+
+    .toolbar {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap
+    }
+
+        .toolbar h1 {
+            margin: 0;
+            color: var(--ink);
+            font-size: 26px
+        }
+
+    .filters {
+        display: flex;
+        align-items: end;
+        gap: 12px;
+        flex-wrap: wrap
+    }
+
+        .filters label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            color: #334155;
+            font-weight: 700
+        }
+
+        .filters select, .filters input {
+            padding: 9px 12px;
+            border: 1px solid var(--bord);
+            border-radius: 12px;
+            min-width: 130px;
+            background: #fff
+        }
+
+    .btn {
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        font-weight: 700;
+        cursor: pointer
+    }
+
+        .btn[disabled] {
+            opacity: .55;
+            cursor: default
+        }
+
+    .btn-primary {
+        background: var(--ou);
+        border-color: var(--ou);
+        color: #fff
+    }
+
+    .danger {
+        border-color: #fca5a5;
+        background: #fee2e2
+    }
+
+    .alert {
+        position: relative;
+        margin: 12px 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid;
+        box-shadow: 0 2px 10px rgba(0,0,0,.04)
+    }
+
+        .alert .x {
+            position: absolute;
+            right: 10px;
+            top: 8px;
+            cursor: pointer;
+            opacity: .7
+        }
+
+    .ok {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46
+    }
+
+    .warn {
+        background: #fff7ed;
+        border-color: #fed7aa;
+        color: #7c2d12
+    }
+
+    .err {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #7f1d1d
+    }
+
+    .text-ok {
+        color: var(--ok)
+    }
+
+    .text-warn {
+        color: var(--warn)
+    }
+
+    .cols {
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        gap: 16px;
+        margin-top: 12px
+    }
+
+    .card {
+        background: #fff;
+        border: 1px solid var(--bord);
+        border-radius: 14px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.06);
+        display: flex;
+        flex-direction: column;
+        min-height: 0
+    }
+
+    .card-head {
+        padding: 14px 14px 8px;
+        border-bottom: 1px solid var(--bord)
+    }
+
+        .card-head h4 {
+            margin: 0 0 4px
+        }
+
+        .card-head .sub {
+            color: var(--muted);
+            font-size: 14px
+        }
+
+    .list {
+        padding: 12px
+    }
+
+    /* CHỈ cuộn bên trong danh sách (page đứng yên) */
+    .scroll {
+        max-height: calc(100svh - var(--header-h) - 230px);
+        overflow: auto
+    }
+
+    .tbl {
+        width: 100%;
+        border-collapse: collapse
+    }
+
+        .tbl th, .tbl td {
+            padding: 8px 10px;
+            border-top: 1px solid #eef2f7
+        }
+
+        .tbl thead th {
+            position: sticky;
+            top: 0;
+            background: #f8fafc;
+            border-top: none
+        }
+
+        .tbl .c {
+            text-align: center
+        }
+
+    .hint {
+        color: var(--muted);
+        padding: 6px 8px
+    }
+
+    .reg-item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        background: #fff
+    }
+
+    .title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap
+    }
+
+    .meta {
+        color: #334155;
+        font-size: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px
+    }
+
+    .act {
+        display: flex;
+        gap: 8px
+    }
+
+    .chip {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #e9effa;
+        border: 1px solid #d7e3fb;
+        color: #1e3a8a;
+        font-weight: 800;
+        font-size: 12px
+    }
+
+    @@media (max-width:1024px) {
+        .cols {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+
+@code {
+    // Filters
+    string hk = "HK2";
+    int nh = DateTime.Now.Year;
+    string? filterMaMH;
+
+    // State
+    bool busy, cfgOpen;
+    string? msg;             // nội dung thông báo
+    string msgKind = "ok";   // ok | warn | err
+
+    // Data
+    QLSinhVien.Web.Services.SinhVienApi.CfgResponse? cfg;
+    List<QLSinhVien.Web.Services.SinhVienApi.LopRow> rows = new();
+    List<QLSinhVien.Web.Services.SinhVienApi.DangKyRow> regs = new();
+    HashSet<string> regLHP = new(StringComparer.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    async Task Reload()
+    {
+        busy = true; msg = null;
+        try
+        {
+            // Cấu hình thời gian
+            cfg = await Api.GetCauHinhAsync(hk, nh);
+            if (cfg is not null)
+            {
+                var now = DateTime.UtcNow.AddHours(7);
+                cfgOpen = now >= cfg.NgayBatDau && now <= cfg.NgayKetThuc;
+            }
+
+            // Lớp mở
+            rows = (await Api.GetLopHocPhanAsync(hk, nh, filterMaMH))?.ToList() ?? new();
+            rows = rows.OrderBy(r => r.Thu).ThenBy(r => r.TietBatDau).ToList();
+
+            // Các đăng ký của tôi
+            regs = (await Api.GetDaDangKyAsync(hk, nh))?.ToList() ?? new();
+            regLHP = regs.Where(x => x.TrangThai == "DangHoc").Select(x => x.MaLHP).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) { SetMsg("❌ Lỗi tải dữ liệu: " + ex.Message, "err"); }
+        finally { busy = false; StateHasChanged(); }
+    }
+
+    async Task DangKy(string maLHP)
+    {
+        busy = true; ClearMsg();
+        try
+        {
+            var (ok, message) = await Api.DangKyAsync(maLHP, hk, nh);
+            if (ok)
+            {
+                SetMsg("✅ Đăng ký thành công.", "ok");
+                await Reload();
+            }
+            else
+            {
+                var lower = (message ?? "").ToLowerInvariant();
+                if (lower.Contains("duplicate") || lower.Contains("đăng ký lớp này"))
+                    SetMsg("⚠️ Bạn đã đăng ký lớp/môn này.", "warn");
+                else if (lower.Contains("trung lich") || lower.Contains("time") || lower.Contains("conflict"))
+                    SetMsg("⚠️ Trùng lịch với môn đã đăng ký.", "warn");
+                else if (lower.Contains("full") || lower.Contains("đã đủ"))
+                    SetMsg("⚠️ Lớp đã đủ số lượng.", "warn");
+                else if (lower.Contains("closed") || lower.Contains("hết hạn") || lower.Contains("ngoài thời gian"))
+                    SetMsg("⚠️ Ngoài thời gian đăng ký.", "warn");
+                else SetMsg("❌ " + message, "err");
+            }
+        }
+        catch (Exception ex) { SetMsg("❌ " + ex.Message, "err"); }
+        finally { busy = false; }
+    }
+
+    async Task Huy(int id)
+    {
+        if (!cfgOpen) { SetMsg("❌ Đã hết thời hạn hủy.", "err"); return; }
+
+        busy = true; ClearMsg();
+        try
+        {
+            var (ok, message) = await Api.HuyDangKyAsync(id, hk, nh);
+            if (ok)
+            {
+                SetMsg("✅ Đã hủy đăng ký.", "ok");
+                await Reload();
+            }
+            else SetMsg("❌ " + message, "err");
+        }
+        catch (Exception ex) { SetMsg("❌ " + ex.Message, "err"); }
+        finally { busy = false; }
+    }
+
+    // Helpers
+    void SetMsg(string text, string kind) { msg = text; msgKind = kind; }
+    void ClearMsg() { msg = null; }
+
+    // Điều hướng
+    void ToTkb() => Nav.NavigateTo("/sv/tkb", true);
+    void ToMonHocMo() => Nav.NavigateTo("/sv/monhocmo", true);
+    async Task Logout() { try { await Auth.LogoutAsync(); } catch { } Nav.NavigateTo("/login", true); }
+}

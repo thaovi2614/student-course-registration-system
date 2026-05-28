@@ -1,0 +1,861 @@
+@page "/admin/lophocphan"
+@attribute [Authorize(Roles = "Admin")]
+
+@inject QLSinhVien.Web.Services.AdminApi Api
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<div class="ou-header">
+    <div class="container header-inner">
+        <div class="brand">
+            <img src="/images/ou.png" class="brand-logo" alt="OU">
+            <div class="brand-text">
+                <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+            </div>
+        </div>
+        <nav class="main-nav">
+            <button class="nav-btn" @onclick="@(() => Nav.NavigateTo("/admin", true))">Admin</button>
+            <button class="nav-btn danger" @onclick="Logout">Đăng xuất</button>
+        </nav>
+    </div>
+</div>
+
+<section class="wrap">
+    <div class="container">
+
+        <header class="toolbar">
+            <h2>Quản lý lớp học phần</h2>
+
+            <div class="filters">
+                <div class="f">
+                    <label>Năm học</label>
+                    <input type="number" class="ipt" @bind="nh" />
+                </div>
+
+                <div class="f">
+                    <label>Học kỳ</label>
+                    <select class="ipt" @bind="hk">
+                        <option>HK1</option>
+                        <option>HK2</option>
+                        <option>He</option>
+                    </select>
+                </div>
+
+                <div class="f w180">
+                    <label>Lọc mã môn (tuỳ chọn)</label>
+                    <input class="ipt" placeholder="VD: MH001" @bind="filterMaMH" />
+                </div>
+
+                <div class="act">
+                    <button class="btn primary" @onclick="@(() => Reload(false))" disabled="@busy">Tải lại</button>
+                    <button class="btn" @onclick="StartCreate" disabled="@busy"> Mở lớp</button>
+                </div>
+            </div>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(msg))
+        {
+            <div class="toast-fixed">
+                <div class="toast @msgKind">
+                    <span>@msg</span>
+                    <button class="toast-x" @onclick="DismissToast" title="Đóng">×</button>
+                </div>
+            </div>
+        }
+
+        <div class="cols">
+            <!-- TRÁI: bảng (cao theo nội dung) -->
+            <section class="card left">
+                <header class="card-head">
+                    <h4>Danh sách lớp học phần (@hk/@nh)</h4>
+                </header>
+                <div class="list scroll"> 
+                <div class="card-body">
+                    <div class="table-scroll">
+
+                        @if (busy)
+                        {
+                            <div class="hint">Đang tải danh sách…</div>
+                        }
+                        else if (rows.Count == 0)
+                        {
+                            <div class="hint">Không có lớp học phần.</div>
+                        }
+                        else
+                        {
+                            <table class="tbl">
+                                <thead>
+                                    <tr>
+                                        <th>LHP</th>
+                                        <th>Môn</th>
+                                        <th>GV</th>
+                                        <th class="c">Thứ</th>
+                                        <th class="c">Tiết</th>
+                                        <th class="c">Phòng</th>
+                                        <th class="c">Sĩ số</th>
+                                        <th class="c">Trạng thái</th>
+                                        <th class="c"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var l in rows)
+                                    {
+                                        <tr>
+                                            <td>@l.MaLHP</td>
+                                            <td>@l.TenMH (@l.MaMH)</td>
+                                            <td>@(l.TenGV ?? l.MaGV)</td>
+                                            <td class="c">@l.Thu</td>
+                                            <td class="c">@l.TietBatDau–@l.TietKetThuc</td>
+                                            <td class="c">@l.Phong</td>
+                                            <td class="c">@l.CurrentQuantity / @l.SoLuongToiDa</td>
+                                            <td class="c">
+                                                <span class="chip @ChipOf(l.TrangThai)">@StatusText(l.TrangThai)</span>
+                                            </td>
+                                            <td class="c">
+                                                <button class="btn sm" @onclick="@(() => StartEdit(l))"
+                                                    disabled="@busy">Sửa</button>
+                                                <button class="btn sm danger" style="margin-left:6px"
+                                                    @onclick="@(() => Delete(l.MaLHP))" disabled="@busy">Xoá</button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                </div>
+                </div>
+            </section>
+
+            <!-- PHẢI: form (luôn cao theo viewport, cuộn bên trong) -->
+            <aside class="card right">
+                <header class="card-head">
+                    <h4>@(isEdit ? $"Cập nhật {fm_MaLHP}" : "Mở lớp học phần")</h4>
+                </header>
+                <div class="list"> 
+                <div class="card-body">
+                    <div class="form">
+                        <div class="row">
+                            <label>Mã LHP</label>
+                            <input class="ipt" @bind="fm_MaLHP" disabled="@isEdit" />
+                        </div>
+
+                        <div class="row">
+                            <label>Môn học</label>
+                            <select class="ipt" @bind="fm_MaMH" disabled="@isEdit">
+                                <option value="">— chọn —</option>
+                                @foreach (var m in monHocs)
+                                {
+                                    <option value="@m.MaMH">@m.TenMH (@m.MaMH)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <label>Giảng viên</label>
+                            <select class="ipt" @bind="fm_MaGV">
+                                <option value="">— chọn —</option>
+                                @foreach (var g in giangViens)
+                                {
+                                    <option value="@g.MaGV">@g.HoTen (@g.MaGV)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="grid2">
+                            <div class="row">
+                                <label>Học kỳ</label>
+                                <input class="ipt" value="@hk" disabled />
+                            </div>
+                            <div class="row">
+                                <label>Năm học</label>
+                                <input class="ipt" value="@nh" disabled />
+                            </div>
+                        </div>
+
+                        <div class="grid3">
+                            <div class="row">
+                                <label>Thứ</label>
+                                <input class="ipt" type="number" min="2" max="8" @bind="fm_Thu" />
+                            </div>
+                            <div class="row">
+                                <label>Tiết bắt đầu</label>
+                                <input class="ipt" type="number" min="1" max="12" @bind="fm_TietBD" />
+                            </div>
+                            <div class="row">
+                                <label>Tiết kết thúc</label>
+                                <input class="ipt" type="number" min="1" max="12" @bind="fm_TietKT" />
+                            </div>
+                        </div>
+
+                        <div class="grid2">
+                            <div class="row">
+                                <label>Phòng</label>
+                                <input class="ipt" @bind="fm_Phong" />
+                            </div>
+                            <div class="row">
+                                <label>Số lượng tối đa</label>
+                                <input class="ipt" type="number" min="1" max="300" @bind="fm_SoToiDa" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <label>Trạng thái</label>
+                            <select class="ipt" @bind="fm_TrangThai">
+                                <option value="Mo">Mở</option>
+                                <option value="Dong">Đóng</option>
+                                <option value="Hoan">Hoãn</option>
+                            </select>
+                        </div>
+
+                        <div class="form-act">
+                            <button class="btn primary lg" @onclick="Save" disabled="@busy">
+                                @(isEdit ? "Lưu thay đổi" : "Mở lớp")
+                            </button>
+                            <button class="btn lg" @onclick="Cancel" disabled="@busy">Huỷ</button>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<style>
+    :root {
+        --ou: #245093;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --bord: #e5e7eb;
+    }
+
+    /* base */
+    * {
+        box-sizing: border-box;
+    }
+
+    html,
+    body {
+        height: 100%;
+        margin: 0;
+        background: #f7fafc;
+    }
+
+    body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100svh;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+    }
+
+    /* header */
+    .ou-header {
+        background: var(--ou);
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        gap: 16px;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .brand-logo {
+        width: 56px;
+        height: 56px;
+        object-fit: contain;
+    }
+
+    .brand-text {
+        color: #fff;
+        font-weight: 800;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+    .main-nav {
+        display: flex;
+        gap: 8px;
+    }
+
+    .nav-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, .85);
+        background: transparent;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, .16);
+    }
+
+    .nav-btn.danger {
+        border-color: #fecaca;
+    }
+
+    /* page layout */
+    .wrap {
+        flex: 1 1 auto;
+        display: flex;
+        padding: 18px 0 28px;
+    }
+
+    .wrap>.container {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .toolbar {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+
+    .filters {
+        display: flex;
+        gap: 12px;
+        align-items: end;
+        flex-wrap: wrap;
+    }
+
+    .f {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .w180 {
+        min-width: 180px;
+    }
+
+    .ipt {
+        padding: 9px 12px;
+        border: 1px solid var(--bord);
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    .btn {
+        padding: 9px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #fff;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .btn.primary {
+        background: #245093;
+        border-color: #245093;
+        color: #fff;
+    }
+
+    .btn.danger {
+        background: #fee2e2;
+        border-color: #fecaca;
+    }
+
+    .btn.sm {
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+
+    .btn.lg {
+        padding: 10px 14px;
+    }
+
+    /* two columns */
+    .cols {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 16px;
+        align-items: stretch;
+    }
+
+    .card {
+        background: #fff;
+        border: 1px solid var(--bord);
+        border-radius: 14px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, .06);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .card-head {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--bord);
+    }
+
+    .card-head h4 {
+        margin: 0;
+    }
+
+    .card-head .sub {
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    .card-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+    }
+
+    /* === TRÁI: tự cao theo nội dung (không cuộn) === */
+    .left {
+        align-self: flex-start;
+    }
+
+    /* không kéo giãn chiều cao */
+    .left .card-body {
+        flex: 0 0 auto;
+    }
+
+    /* cao theo nội dung */
+    .left .table-scroll {
+        overflow: visible;
+        padding: 0 10px 10px;
+    }
+
+    /* === PHẢI: cố định cao theo viewport & cuộn bên trong === */
+    .right {
+        height: 100%;
+    }
+
+    /* sẽ stretch bằng chiều cao của .cols */
+    .right .card-body {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .right .form {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    /* table */
+    .tbl {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .tbl th,
+    .tbl td {
+        padding: 9px 10px;
+        border-top: 1px solid #eef2f7;
+    }
+
+    .tbl thead th {
+        position: sticky;
+        top: 0;
+        background: #f8fbff;
+        z-index: 1;
+    }
+
+    .tbl .c {
+        text-align: center;
+    }
+
+    .hint {
+        color: #64748b;
+        padding: 6px 8px;
+    }
+
+    /* toast */
+    .toast {
+        margin: 12px 0;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+    }
+
+    .toast.ok {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46;
+    }
+
+    .toast.warn {
+        background: #fff7ed;
+        border-color: #fed7aa;
+        color: #7c2d12;
+    }
+
+    .toast.err {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #7f1d1d;
+    }
+
+    /* chips */
+    .chip {
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid #dbeafe;
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-block;
+    }
+
+    .chip.mo {
+        background: #ecfdf5;
+        border-color: #bbf7d0;
+        color: #065f46;
+    }
+
+    .chip.dong {
+        background: #f1f5f9;
+        border-color: #e2e8f0;
+        color: #475569;
+    }
+
+    .chip.hoan {
+        background: #fef9c3;
+        border-color: #fde68a;
+        color: #7c2d12;
+    }
+
+    /* form grids */
+    .row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .grid3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+    }
+
+    .form-act {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+    }
+
+    /* ===== Toast overlay cố định ===== */
+    .toast-fixed {
+        position: fixed;
+        /* cao hơn header một chút (header ~ 72px) */
+        top: 84px;
+        right: 24px;
+        z-index: 2000;
+        pointer-events: none;
+        /* không chặn click vào nội dung bên dưới */
+    }
+
+    .toast-fixed .toast {
+        pointer-events: auto;
+        /* nhưng bản thân toast vẫn bấm được nút đóng */
+        margin: 0;
+        min-width: 280px;
+        max-width: 520px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .12);
+        animation: toast-in .2s ease-out;
+    }
+
+    .toast-x {
+        margin-left: auto;
+        border: none;
+        background: transparent;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        color: inherit;
+        opacity: .7;
+    }
+
+    .toast-x:hover {
+        opacity: 1;
+    }
+
+
+    @@keyframes toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    :root {
+        --header-h: 72px;
+        --toolbar-h: 98px;
+        --gutter: 24px;
+    }
+
+    .cols {
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        gap: 16px;
+        margin-top: 12px;
+        align-items: start;
+    }
+
+    .list.scroll {
+        max-height: calc(100svh - var(--header-h) - var(--toolbar-h) - var(--gutter));
+        overflow: auto;
+    }
+
+    .tbl thead th {
+        position: sticky;
+        top: 0;
+        background: #f8fafc;
+        border-top: none;
+        z-index: 1;
+    }
+</style>
+
+@code {
+    // ====== Filter ======
+    string hk = "HK2";
+    int nh = 2025;
+    string? filterMaMH, filterMaGV;
+
+    // ====== State ======
+    bool busy;
+    string? msg;
+    string msgKind = "ok"; // ok | warn | err
+
+    // ====== Data ======
+    List<AdminApi.LopHocPhanRow> rows = new();
+    List<AdminApi.MonHocRow> monHocs = new();
+    List<AdminApi.GiangVienRow> giangViens = new();
+
+    // ====== Form ======
+    bool isEdit;
+    string fm_MaLHP = "";
+    string fm_MaMH = "";
+    string fm_MaGV = "";
+    byte fm_Thu = 2;
+    byte fm_TietBD = 1;
+    byte fm_TietKT = 3;
+    string? fm_Phong;
+    int fm_SoToiDa = 45;
+    string fm_TrangThai = "Mo";
+
+    protected override async Task OnInitializedAsync() => await Reload(true);
+
+    async Task Reload(bool clearMsg)
+    {
+        busy = true;
+        if (clearMsg) ClearMsg();
+        try
+        {
+            monHocs = (await Api.GetMonHocAsync())?.ToList() ?? new();
+            giangViens = (await Api.GetGiangVienAsync())?.ToList() ?? new();
+            rows = (await Api.GetLopHocPhanAsync(hk, nh, filterMaMH, filterMaGV))?.ToList() ?? new();
+            rows = rows.OrderBy(r => r.Thu).ThenBy(r => r.TietBatDau).ThenBy(r => r.MaLHP).ToList();
+        }
+        catch (Exception ex) { SetMsg("❌ " + ex.Message, "err"); }
+        finally { busy = false; }
+    }
+
+    void StartCreate()
+    {
+        isEdit = false;
+        fm_MaLHP = ""; fm_MaMH = ""; fm_MaGV = "";
+        fm_Thu = 2; fm_TietBD = 1; fm_TietKT = 3;
+        fm_Phong = null; fm_SoToiDa = 45; fm_TrangThai = "Mo";
+    }
+
+    void StartEdit(AdminApi.LopHocPhanRow l)
+    {
+        isEdit = true;
+        fm_MaLHP = l.MaLHP;
+        fm_MaMH = l.MaMH;
+        fm_MaGV = l.MaGV;
+        fm_Thu = (byte)l.Thu;
+        fm_TietBD = l.TietBatDau;
+        fm_TietKT = l.TietKetThuc;
+        fm_Phong = l.Phong;
+        fm_SoToiDa = l.SoLuongToiDa;
+        fm_TrangThai = string.IsNullOrWhiteSpace(l.TrangThai) ? "Mo" : l.TrangThai;
+    }
+
+    void Cancel() => StartCreate();
+
+    bool Validate(out string? err)
+    {
+        if (!isEdit && string.IsNullOrWhiteSpace(fm_MaLHP)) { err = "Vui lòng nhập mã LHP."; return false; }
+        if (string.IsNullOrWhiteSpace(fm_MaMH)) { err = "Vui lòng chọn môn học."; return false; }
+        if (string.IsNullOrWhiteSpace(fm_MaGV)) { err = "Vui lòng chọn giảng viên."; return false; }
+        if (fm_Thu < 2 || fm_Thu > 8) { err = "Thứ phải từ 2 đến 8."; return false; }
+        if (fm_TietKT < fm_TietBD) { err = "Tiết kết thúc phải ≥ tiết bắt đầu."; return false; }
+        if (fm_SoToiDa <= 0) { err = "Sĩ số tối đa phải > 0."; return false; }
+        err = null; return true;
+    }
+
+    async Task Save()
+    {
+        if (!Validate(out var err)) { SetMsg("⚠️ " + err, "warn"); return; }
+
+        busy = true; ClearMsg();
+        try
+        {
+            if (isEdit)
+            {
+                var req = new AdminApi.UpdateLhpRequest(
+                fm_Thu, fm_TietBD, fm_TietKT,
+                string.IsNullOrWhiteSpace(fm_Phong) ? null : fm_Phong!,
+                fm_MaGV, fm_SoToiDa, fm_TrangThai
+                );
+                var (ok, m) = await Api.UpdateLopHocPhanAsync(fm_MaLHP, req);
+                if (!ok) SetMsg(Beautify(m), KindFrom(m));
+                else SetMsg("✅ Đã cập nhật lớp.", "ok");
+            }
+            else
+            {
+                var req = new AdminApi.CreateLhpRequest(
+                fm_MaLHP, fm_MaMH, fm_MaGV,
+                fm_Thu, fm_TietBD, fm_TietKT,
+                string.IsNullOrWhiteSpace(fm_Phong) ? null : fm_Phong!,
+                fm_SoToiDa, hk, nh
+                );
+                var (ok, m) = await Api.CreateLopHocPhanAsync(req);
+                if (!ok) SetMsg(Beautify(m), KindFrom(m));
+                else { SetMsg("✅ Đã mở lớp.", "ok"); isEdit = true; }
+            }
+
+            await Reload(false);
+        }
+        catch (Exception ex) { SetMsg("❌ " + ex.Message, "err"); }
+        finally { busy = false; }
+    }
+
+    async Task Delete(string maLHP)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Xoá lớp {maLHP}?")) return;
+        busy = true; ClearMsg();
+        try
+        {
+            var (ok, m) = await Api.DeleteLopHocPhanAsync(maLHP);
+            if (!ok) SetMsg(Beautify(m), KindFrom(m));
+            else { SetMsg("✅ Đã xoá lớp.", "ok"); StartCreate(); }
+            await Reload(false);
+        }
+        catch (Exception ex) { SetMsg("❌ " + ex.Message, "err"); }
+        finally { busy = false; }
+    }
+
+    string ChipOf(string? st) => (st ?? "Mo") switch { "Mo" => "mo", "Hoan" => "hoan", _ => "dong" };
+    string StatusText(string? st) => (st ?? "Mo") switch
+    {
+        "Mo" => "Mở",
+        "Hoan" => "Hoãn",
+        "Dong" => "Đóng",
+        _ => st ?? "-"
+    };
+    CancellationTokenSource? _toastCts;
+
+    // Giữ lỗi mặc định: không tự ẩn (ms = -1). OK 2.5s, Cảnh báo 5s.
+    void SetMsg(string text, string kind, int? autoHideMs = null)
+    {
+        // Hủy toast cũ nếu còn hiệu lực
+        _toastCts?.Cancel();
+
+        msg = text;
+        msgKind = kind;
+
+        // Thời gian auto-hide theo loại
+        var ms = autoHideMs ?? kind switch
+        {
+            "ok" => 2500, // 2.5 giây
+            "warn" => 5000, // 5 giây
+            _ => -1 // "err": mặc định không tự ẩn, chờ người dùng bấm ✕
+        };
+
+        InvokeAsync(StateHasChanged);
+
+        if (ms > 0)
+        {
+            _toastCts = new CancellationTokenSource();
+            _ = AutoHideAsync(_toastCts.Token, ms);
+        }
+    }
+
+    void DismissToast()
+    {
+        _toastCts?.Cancel();
+        msg = null;
+        InvokeAsync(StateHasChanged);
+    }
+
+    async Task AutoHideAsync(CancellationToken token, int ms)
+    {
+        try
+        {
+            await Task.Delay(ms, token);
+            if (!token.IsCancellationRequested)
+            {
+                msg = null;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (TaskCanceledException) { }
+    }
+    void ClearMsg() { msg = null; }
+    string Beautify(string? raw)
+    {
+        var s = (raw ?? "").ToLowerInvariant();
+        if (s.Contains("invalid_slot")) return "Khung tiết không hợp lệ.";
+        if (s.Contains("room") && s.Contains("busy")) return "Phòng bị trùng giờ.";
+        if (s.Contains("conflict") || s.Contains("trùng")) return "Xung đột thời gian với lớp khác.";
+        if (s.Contains("not found")) return "Không tìm thấy lớp.";
+        return raw ?? "Lỗi không xác định.";
+    }
+    string KindFrom(string? raw)
+    {
+        var s = (raw ?? "").ToLowerInvariant(); return
+        (s.Contains("conflict") || s.Contains("busy") || s.Contains("invalid")) ? "warn" : "err";
+    }
+
+    async Task Logout() { try { await Auth.LogoutAsync(); } catch { } Nav.NavigateTo("/login", true); }
+}
+

@@ -1,0 +1,237 @@
+﻿@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@inject QLSinhVien.Web.Services.AdminApi Admin
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Nav
+
+<div class="admin-bg" aria-hidden="true"></div>
+
+<section class="admin-wrap">
+    <!-- HEADER -->
+    <header class="ou-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <img src="images/ou.png" alt="OU" class="brand-logo" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+            <nav class="main-nav">
+                <button type="button" class="nav-btn" @onclick="Logout">Đăng xuất</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- BODY -->
+    <section class="admin">
+        <div class="container admin-grid">
+
+            <!-- Sidebar chức năng -->
+            <aside class="card">
+                <h4>Chức năng</h4>
+                <button class="menu-btn" @onclick="@(() => Go("/admin/monhoc"))">
+                    <span class="ic">📚</span> Quản lý môn học
+                </button>
+                <button class="menu-btn" @onclick="@(() => Go("/admin/lophocphan"))">
+                    <span class="ic">🏷️</span> Quản lý lớp học phần
+                </button>
+                <button class="menu-btn" @onclick="@(() => Go("/admin/cauhinh"))">
+                    <span class="ic">⚙️</span> Cấu hình đăng ký
+                </button>
+                 <button class="menu-btn" @onclick="@(() => Go("/admin/dsgv"))">
+                    <span class="ic">👩‍🏫</span>Danh sách giảng viên
+                </button>
+                <button class="menu-btn" @onclick="@(() => Go("/admin/dssv-lop"))">
+                    <span class="ic">👥</span> Danh sách sinh viên
+                </button>
+            </aside>
+
+            <!-- Thông tin Admin -->
+            <main class="card">
+                <h4>Thông tin quản trị</h4>
+
+                @if (me is null)
+                {
+                    <div class="loading">
+                        <div class="spn"></div>
+                        <span>Đang tải thông tin…</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="info">
+                        <div class="avatar">
+                            <img src="images/no-avatar.jpeg" alt="Ảnh Admin" />
+                        </div>
+
+                        <dl class="kv">
+                            <dt>Mã Admin:</dt>
+                            <dd>@(me.MaAdmin ?? "—")</dd>
+
+                            <dt>Họ tên:</dt>
+                            <dd>@(me.HoTen ?? "—")</dd>
+
+                            <dt>Email:</dt>
+                            <dd>@(me.Email ?? "—")</dd>
+
+                            <dt>Vai trò:</dt>
+                            <dd class="accent">@((me.Role ?? "Admin"))</dd>
+
+                            <dt>Khoa:</dt>
+                            <dd>@(me.Khoa ?? "—")</dd>
+                        </dl>
+                    </div>
+                }
+            </main>
+        </div>
+    </section>
+</section>
+
+<style>
+    :root {
+        --ou: #245093;
+        --ink: #1f2937;
+        --muted: #64748b;
+        --bord: #e5e7eb;
+        --header-h: 72px;
+    }
+
+    * { box-sizing: border-box }
+
+    html, body {
+        margin: 0; padding: 0; background: #fff; min-height: 100svh;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    .container {
+        max-width: 1200px; margin: 0 auto; padding: 0 24px;
+    }
+
+    /* Header */
+    .ou-header { background: var(--ou); }
+    .header-inner { display:flex; align-items:center; justify-content:space-between; padding:12px 0; gap:16px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-logo { width:56px; height:56px; object-fit:contain; }
+    .brand-text { color:#fff; font-weight:800; line-height:1.1; white-space:nowrap; }
+    .main-nav { display:flex; gap:10px; }
+    .nav-btn {
+        padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.85);
+        background:transparent; color:#fff; font-weight:700; cursor:pointer;
+    }
+    .nav-btn:hover { background:rgba(255,255,255,.16); }
+
+    /* Background waves (giống login) */
+    .admin-bg {
+        position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0;
+        background: linear-gradient(rgba(0,0,0,.10), rgba(0,0,0,.10)), url('/images/back2.png') center/cover no-repeat fixed;
+        z-index: 0; pointer-events: none;
+    }
+
+    .admin-wrap { position: relative; z-index: 1; padding: 20px 0 36px; }
+
+    /* Layout */
+    .admin { background: transparent; padding: 22px 0 32px; }
+    .admin-grid { display: grid; grid-template-columns: 280px 1fr; gap: 18px; }
+
+    /* Card */
+    .card {
+        background:#fff; border:1px solid var(--bord); border-radius:12px; padding:16px;
+        box-shadow:0 4px 14px rgba(0,0,0,.04);
+    }
+    .card h4 { margin:0 0 12px; color:var(--ink); }
+
+    /* Sidebar buttons */
+    .menu-btn{
+        width:100%; display:flex; align-items:center; gap:10px;
+        padding:10px 12px; margin:8px 0; border-radius:10px;
+        border:1px solid #e5e7eb; background:#fff; cursor:pointer; font-weight:700; color:var(--ink);
+    }
+    .menu-btn:hover{ border-color:var(--ou); color:var(--ou); }
+    .ic{ width:22px; text-align:center; }
+
+    /* Info block */
+    .info{ display:flex; gap:18px; align-items:flex-start; }
+    .avatar img{
+        width:92px; height:92px; object-fit:cover; border-radius:8px;
+        border:1px solid #e5e7eb; background:#f5f7fb;
+    }
+    .kv{
+        display:grid; grid-template-columns: 160px 1fr; gap:8px 14px; margin:0;
+    }
+    .kv dt{ color:#475569; font-weight:700; }
+    .kv dd{ margin:0; color:#0f172a; }
+    .accent{ color:#0ab17a; font-weight:800; }
+
+    .loading{ display:flex; align-items:center; gap:10px; color:var(--muted); }
+    .spn{ width:16px; height:16px; border-radius:50%; border:2px solid rgba(36,80,147,.25); border-top-color:var(--ou); animation:spin .7s linear infinite; }
+    @@keyframes spin { to { transform: rotate(360deg) } }
+
+    /* Quick actions */
+    .quick{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .quick-btn{
+        padding:10px 14px; border-radius:12px; border:1px solid var(--bord); background:#fff;
+        cursor:pointer; font-weight:800;
+    }
+    .quick-btn:hover{ border-color:var(--ou); color:var(--ou); }
+
+    /* Responsive */
+    @@media (max-width: 1024px){
+        .admin-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+@code {
+    // ViewModel hiển thị giữa trang
+    public sealed class AdminProfileVM
+    {
+        public string? MaAdmin { get; set; }
+        public string? HoTen { get; set; }
+        public string? Khoa { get; set; }
+        public string? Email { get; set; }
+        public string? Role { get; set; }
+    }
+
+    AdminProfileVM? me;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Ưu tiên gọi AdminApi để có đủ thông tin
+        var p = await Admin.GetMeAsync();
+        if (p is not null)
+        {
+            me = new AdminProfileVM {
+                MaAdmin = p.MaAdmin,
+                HoTen = p.HoTen,
+                Khoa =p.Khoa,
+                Email = p.Email,
+                Role = p.Role ?? "Admin"
+            };
+            return;
+        }
+
+        // Fallback: lấy từ Claims
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = state.User;
+        var Khoa = user.Claims.FirstOrDefault(c =>
+                      c.Type.Equals("Khoa", StringComparison.OrdinalIgnoreCase) ||
+                      c.Type.EndsWith("/Khoa", StringComparison.OrdinalIgnoreCase))
+                   ?.Value;
+        me = new AdminProfileVM {
+            MaAdmin  = user.Claims.FirstOrDefault(c => c.Type.Contains("nameidentifier", StringComparison.OrdinalIgnoreCase))?.Value,
+            HoTen    = user.Identity?.Name ?? user.Claims.FirstOrDefault(c => c.Type.Contains("HoTen", StringComparison.OrdinalIgnoreCase))?.Value,
+            Khoa    = Khoa ?? "—" ,
+            Email    = user.Claims.FirstOrDefault(c => c.Type.Contains("email", StringComparison.OrdinalIgnoreCase))?.Value,
+            Role     = "Admin",
+        };
+    }
+
+    void Go(string url) => Nav.NavigateTo(url, true);
+
+    async Task Logout()
+    {
+        try { await Auth.LogoutAsync(); } catch { }
+        Nav.NavigateTo("/login", true);
+    }
+}

@@ -1,0 +1,628 @@
+﻿@page "/about"
+@inject NavigationManager Nav
+
+<header class="ou-header">
+    <div class="container header-inner">
+        <div class="brand">
+            <img src="images/ou.png" alt="Logo OU" class="brand-logo" />
+            <div class="brand-text">
+                <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+            </div>
+        </div>
+
+        <nav class="main-nav">
+            <button type="button" class="nav-btn nav-active" @onclick="GoAbout">Giới thiệu</button>
+            <button type="button" class="nav-btn" @onclick="GoHome">Trang chủ</button>
+            <button type="button" class="nav-btn" @onclick="GoLogin">Đăng nhập</button>
+        </nav>
+    </div>
+</header>
+
+<!-- HERO -->
+<section class="about-hero">
+    <div class="container">
+        <h1>Giới thiệu & Lịch sử hình thành</h1>
+        <p class="lead">
+            Trường Đại học Mở Thành phố Hồ Chí Minh (OU – Ho Chi Minh City Open University)
+            là một trong những trường đại học công lập đầu tiên tại Việt Nam thực hiện mô hình mở trong giáo dục,
+            hướng tới việc mở rộng cơ hội học tập cho mọi người, ở mọi lứa tuổi và hoàn cảnh.
+        </p>
+    </div>
+</section>
+
+<!-- INTRO + IMAGE -->
+<section class="about-intro">
+    <div class="container two-col">
+        <div>
+            <p>
+                Năm 1990, trường được thành lập dưới hình thức <b>Viện Đào tạo Mở rộng</b> thuộc Đại học Bách Khoa TP.HCM,
+                với sứ mệnh cung cấp các chương trình đào tạo linh hoạt, tạo cơ hội học tập suốt đời.
+            </p>
+            <p>
+                Năm 1993, Thủ tướng Chính phủ ra quyết định thành lập <b>Trường Đại học Mở Bán công TP. Hồ Chí Minh</b>,
+                trực thuộc Bộ Giáo dục và Đào tạo.
+            </p>
+            <p>
+                Năm 2006, trường chính thức chuyển sang mô hình <b>trường công lập</b> với tên gọi
+                <b>Trường Đại học Mở Thành phố Hồ Chí Minh</b>. Đây là bước ngoặt quan trọng, giúp nâng cao chất lượng đào tạo,
+                mở rộng quy mô, và khẳng định vị thế trong hệ thống giáo dục đại học Việt Nam.
+            </p>
+        </div>
+        <div class="imgwrap">
+           
+            <div class="photo" style="background-image:url('images/2014.jpg')"></div>
+        </div>
+    </div>
+</section>
+
+<!-- TIMELINE -->
+<section class="timeline">
+    <div class="container">
+        <div class="tl-item">
+            <div class="dot"></div>
+            <div class="content">
+                <span class="year">1990</span>
+                <p>Thành lập <b>Viện Đào tạo Mở rộng</b> – tiền thân của Trường Đại học Mở TP.HCM.</p>
+            </div>
+        </div>
+        <div class="tl-item">
+            <div class="dot"></div>
+            <div class="content">
+                <span class="year">1993</span>
+                <p>Thành lập <b>Trường Đại học Mở Bán công TP.HCM</b>, trực thuộc Bộ GD&ĐT.</p>
+            </div>
+        </div>
+        <div class="tl-item">
+            <div class="dot"></div>
+            <div class="content">
+                <span class="year">2006</span>
+                <p>Chuyển sang mô hình <b>trường công lập</b> – <b>Trường Đại học Mở TP.HCM</b>.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MISSION & VISION -->
+<section class="mv">
+    <div class="container two-col">
+        <div class="card">
+            <div class="card-ic">🎯</div>
+            <h3>Sứ mệnh</h3>
+            <p>
+                Mở rộng cơ hội học tập cho cộng đồng với nhiều hình thức đào tạo linh hoạt
+                (chính quy, từ xa, trực tuyến), đảm bảo chất lượng và gắn với nhu cầu thực tiễn xã hội.
+            </p>
+        </div>
+        <div class="card">
+            <div class="card-ic">🚀</div>
+            <h3>Tầm nhìn</h3>
+            <p>
+                Trở thành đại học định hướng ứng dụng hàng đầu trong khu vực,
+                thúc đẩy học tập suốt đời và hội nhập quốc tế.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section class="achv achv-alt">
+    <div class="container">
+        <h2>Thành tựu nổi bật</h2>
+
+        <div class="achv-grid">
+            <article class="achv-card">
+                <div class="img" style="background-image:url('images/daotao.jpg')"></div>
+                <div class="overlay">
+                    <h3>Đào tạo đa ngành</h3>
+                    <p>Hơn 30 ngành bậc đại học và nhiều chương trình sau đại học.</p>
+                </div>
+            </article>
+
+            <article class="achv-card">
+                <div class="img" style="background-image:url('images/e_le.webp')"></div>
+                <div class="overlay">
+                    <h3>Tiên phong e-learning</h3>
+                    <p>Từ xa & trực tuyến cho hàng trăm nghìn người học trên cả nước.</p>
+                </div>
+            </article>
+
+            <article class="achv-card">
+                <div class="img" style="background-image:url('images/hoinhap.jpg')"></div>
+                <div class="overlay">
+                    <h3>Hợp tác quốc tế</h3>
+                    <p>Liên kết với nhiều trường & tổ chức uy tín trong khu vực và thế giới.</p>
+                </div>
+            </article>
+
+            <article class="achv-card">
+                <div class="img" style="background-image:url('images/nangdong.jpg')"></div>
+                <div class="overlay">
+                    <h3>Môi trường năng động</h3>
+                    <p>Gắn kết chặt chẽ với doanh nghiệp & xã hội, chú trọng trải nghiệm người học.</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <div class="f-col">
+            <div class="brand footer-brand">
+                <img src="images/ou.png" alt="Logo OU" class="brand-logo small" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+            <p class="fine">© @DateTime.Now.Year OUHCMC. All rights reserved.</p>
+        </div>
+        <div class="f-col">
+            <h4>Liên hệ</h4>
+            <p>97 Võ Văn Tần, P.6, Q.3, TP.HCM</p>
+            <p>Điện thoại: (028) 3930 0210</p>
+            <p>Email: info@ou.edu.vn</p>
+        </div>
+        <div class="f-col">
+            <h4>Liên kết</h4>
+            <ul class="plain">
+                <li><a href="javascript:void(0)" @onclick="GoHome">Trang chủ</a></li>
+                <li><a href="javascript:void(0)" @onclick="GoLogin">Đăng nhập</a></li>
+            </ul>
+        </div>
+    </div>
+</footer>
+
+<style>
+    :root {
+        --ou-blue: #245093;
+        --ink: #1f2937;
+        --muted: #6b7280;
+        --soft: #f4f7fb;
+        --radius: 14px;
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px
+    }
+
+    /* Header (giữ phong cách cũ) */
+    .ou-header {
+        background: var(--ou-blue)
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        gap: 16px
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0
+    }
+
+    .brand-logo {
+        width: 64px;
+        height: 64px;
+        object-fit: contain;
+        display: block
+    }
+
+        .brand-logo.small {
+            width: 40px;
+            height: 40px
+        }
+
+    .brand-text {
+        color: #fff;
+        font-weight: 700;
+        letter-spacing: .2px;
+        line-height: 1.15;
+        white-space: nowrap;
+        font-size: 16px;
+        font-family: "Times New Roman", Times, serif;
+    }
+
+    .main-nav {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap
+    }
+
+    .nav-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,.85);
+        background: transparent;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .12s,transform .12s
+    }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,.15);
+            transform: translateY(-1px)
+        }
+
+    .nav-active {
+        background: rgba(255,255,255,.18)
+    }
+
+    /* Hero */
+    .about-hero {
+        background: linear-gradient(0deg,#f7f9ff,#ffffff), url('images/about-hero.jpg') center/cover no-repeat;
+        padding: 36px 0;
+    }
+
+        .about-hero h1 {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 40px; /* có thể tăng/giảm nhẹ */
+            font-weight: 800;
+            letter-spacing: .2px;
+            margin: 0 0 10px;
+            color: var(--ink);
+        }
+
+ 
+    .about-hero .lead {
+        font-size: 18px;
+        line-height: 1.75;
+        color: var(--muted);
+    }
+
+    /* Intro + Image */
+    .about-intro {
+        background: #fff;
+        padding: 28px 0
+    }
+
+    .two-col {
+        display: grid;
+        grid-template-columns: 1.2fr .8fr;
+        gap: 24px
+    } 
+  
+    .imgwrap {
+        display: flex;
+        align-items: center;
+        justify-content: center
+    }
+
+    .photo {
+        width: 100%;
+        min-height: 260px;
+        border-radius: var(--radius);
+        background: linear-gradient(135deg,#e9efff,#f5f7ff);
+        background-size: cover;
+        background-position: center;
+        box-shadow: 0 10px 24px rgba(0,0,0,.12);
+    }
+
+    /* Timeline */
+    .timeline {
+        background: #fff;
+        padding: 10px 0 20px
+    }
+
+        .timeline .container {
+            position: relative
+        }
+
+    .tl-item {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        position: relative;
+        padding: 10px 0
+    }
+
+        .tl-item::before {
+            content: "";
+            position: absolute;
+            left: 6px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e5e7eb;
+        }
+
+    .dot {
+        width: 14px;
+        height: 14px;
+        background: #fff;
+        border: 3px solid var(--ou-blue);
+        border-radius: 50%;
+        margin-top: 5px;
+        position: relative;
+        z-index: 1
+    }
+
+    .year {
+        display: inline-block;
+        font-weight: 800;
+        color: var(--ou-blue);
+        margin-right: 8px
+    }
+
+    /* Mission & Vision */
+    .mv {
+        background: #f9fbff;
+        padding: 24px 0
+    }
+
+    .card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 18px;
+        box-shadow: 0 4px 14px rgba(0,0,0,.04);
+    }
+
+    .card-ic {
+        font-size: 22px;
+        margin-bottom: 6px
+    }
+
+    /* Achievements */
+    .achv {
+        background: #fff;
+        padding: 24px 0 36px
+    }
+
+        .achv h2 {
+            margin: 0 0 14px
+        }
+
+    .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 16px
+    }
+
+    .card h4 {
+        margin: 6px 0
+    }
+
+    /* Footer (nhẹ) */
+    .site-footer {
+        background: #0e2e66;
+        color: #e5e7eb
+    }
+
+    .footer-inner {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 24px;
+        padding: 24px 0
+    }
+
+    .footer-brand {
+        align-items: flex-start
+    }
+
+    .fine {
+        opacity: .8
+    }
+
+    .plain {
+        list-style: none;
+        padding: 0;
+        margin: 0
+    }
+
+        .plain li {
+            margin: 6px 0
+        }
+
+        .plain a {
+            color: #e5e7eb;
+            text-decoration: none
+        }
+
+            .plain a:hover {
+                text-decoration: underline
+            }
+
+    /* Responsive */
+    @@media (max-width:1024px) {
+        .two-col {
+            grid-template-columns: 1fr
+        }
+
+        .footer-inner {
+            grid-template-columns: 1fr 1fr
+        }
+    }
+
+    @@media (max-width:768px) {
+        .brand-logo {
+            width: 48px;
+            height: 48px
+        }
+
+        .brand-text {
+            font-size: 14px
+        }
+
+        .about-hero h1 {
+            font-size: 28px
+        }
+
+        .grid-3 {
+            grid-template-columns: 1fr
+        }
+
+        .footer-inner {
+            grid-template-columns: 1fr
+        }
+    }
+    /* Achievements – phiên bản thẻ ảnh */
+    .achv-alt {
+        background: #fff;
+        padding: 24px 0 36px
+    }
+
+        .achv-alt h2 {
+            margin: 0 0 14px
+        }
+
+    .achv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 16px
+    }
+
+    .achv-card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 14px;
+        aspect-ratio: 16/9;
+        box-shadow: 0 8px 22px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.05);
+    }
+
+        .achv-card .img {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            transform: scale(1.02);
+            transition: transform .35s ease;
+        }
+
+        .achv-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,.2) 55%, rgba(0,0,0,0));
+        }
+
+        .achv-card .overlay {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            bottom: 14px;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,.35);
+        }
+
+        .achv-card h3 {
+            margin: 0 0 4px;
+            font-size: 18px;
+            font-weight: 800
+        }
+
+        .achv-card p {
+            margin: 0;
+            opacity: .95
+        }
+
+        .achv-card:hover .img {
+            transform: scale(1.06)
+        }
+
+    /* Responsive */
+    @@media (max-width:768px) {
+        .achv-grid {
+            grid-template-columns: 1fr
+        }
+
+        .about-hero h1 {
+            font-size: 32px
+        }
+    }
+    /* Intro text to hơn và cân với hình */
+    .about-intro .two-col {
+        align-items: center;
+    }
+        /* canh giữa theo chiều dọc với ảnh */
+        .about-intro .two-col > div:first-child p {
+            font-size: 18.25px; /* ↑ cỡ chữ */
+            line-height: 1.9;
+            color: var(--ink);
+            margin: 0 0 14px;
+        }
+    /* ===== Thành tựu nổi bật: dùng Times New Roman & chữ đậm ===== */
+    .achv-alt .achv-card .overlay,
+    .achv-alt .achv-card h3,
+    .achv-alt .achv-card p {
+        font-family: "Times New Roman", Times, serif;
+    }
+
+    /* Tiêu đề thẻ */
+    .achv-alt .achv-card h3 {
+        font-size: 20px; /* to hơn một chút */
+        font-weight: 900; /* đậm */
+        letter-spacing: .2px;
+        margin: 0 0 4px;
+    }
+
+    /* Mô tả ngắn */
+    .achv-alt .achv-card p {
+        font-size: 16.5px;
+        font-weight: 700; /* đậm hơn để nổi trên ảnh */
+        line-height: 1.45;
+    }
+
+
+    /* 2) “Tem” nền ngay dưới khối chữ + làm chữ trắng, đậm, có viền mờ */
+    .achv-alt .achv-card .overlay {
+        z-index: 3;
+        left: 16px;
+        right: auto;
+        bottom: 14px;
+        display: inline-block;
+        max-width: 88%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(0,0,0,.42); /* ↑ nếu ảnh còn sáng: .50–.56 */
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+    }
+
+    .achv-alt .achv-card h3,
+    .achv-alt .achv-card p {
+        color: #fff !important;
+        text-shadow: 0 2px 8px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.6);
+        -webkit-text-stroke: .2px rgba(0,0,0,.35); /* viền rất mảnh cho chữ không “chìm” */
+        font-family: "Times New Roman", Times, serif;
+    }
+
+    .achv-alt .achv-card h3 {
+        font-size: 22px;
+        font-weight: 900;
+        margin: 0 0 4px;
+        letter-spacing: .2px;
+    }
+
+    .achv-alt .achv-card p {
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1.45;
+    }
+    
+</style>
+
+@code {
+    void GoAbout() => Nav.NavigateTo("/about", forceLoad: true);
+    void GoHome() => Nav.NavigateTo("/", forceLoad: true);
+    void GoLogin() => Nav.NavigateTo("/login", forceLoad: true);
+}

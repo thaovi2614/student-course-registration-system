@@ -1,0 +1,430 @@
+﻿@page "/sv"
+@attribute [Authorize(Roles = "SinhVien")]
+@inject QLSinhVien.Web.Services.SinhVienApi SVApi
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject NavigationManager Nav
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Net.Http.Headers
+@inject HttpClient Http
+
+<div class="sv-bg" aria-hidden="true"></div>
+
+<section class="sv-wrap">
+
+
+<header class="ou-header">
+    <div class="container header-inner">
+        <div class="brand">
+            <img src="images/ou.png" alt="OU" class="brand-logo" />
+            <div class="brand-text">
+                <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+            </div>
+        </div>
+
+        <nav class="main-nav">
+            <button type="button" class="nav-btn" @onclick="Logout">Đăng xuất</button>
+        </nav>
+    </div>
+</header>
+
+<section class="sv">
+    <div class="container sv-grid">
+
+        <!-- Sidebar: Chức năng -->
+        <aside class="card">
+            <h4>Chức năng</h4>
+            <button class="menu-btn" @onclick="@(() => Nav.NavigateTo("/sv/tkb",       true))">
+                <span class="ic">📅</span> Thời khóa biểu
+            </button>
+            <button class="menu-btn" @onclick="@(() => Nav.NavigateTo("/sv/dangky",    true))">
+                <span class="ic">📝</span> Đăng ký môn học
+            </button>
+            <button class="menu-btn" @onclick="@(() => Nav.NavigateTo("/sv/monhocmo",  true))">
+                <span class="ic">📚</span> Môn học / Lớp mở
+            </button>
+        </aside>
+
+        <!-- Thông tin tài khoản -->
+        <main class="card">
+            <h4>Thông tin tài khoản</h4>
+
+            @if (me is null)
+            {
+                <div class="loading">
+                    <div class="spn"></div>
+                    <span>Đang tải dữ liệu…</span>
+                </div>
+            }
+            else
+            {
+                <div class="info">
+                    <div class="avatar">
+                        <img src="images/no-avatar.jpeg" alt="Ảnh SV" />
+                    </div>
+
+                    <dl class="kv">
+                        <dt>Tài khoản:</dt>
+                        <dd>@me.MaSV</dd>
+
+                        <dt>Họ tên:</dt>
+                        <dd>@me.HoTen</dd>
+
+                        <dt>Email:</dt>
+                        <dd>@me.Email</dd>
+
+                        <dt>Lớp:</dt>
+                        <dd>@me.Lop</dd>
+
+                        <dt>Loại tài khoản:</dt>
+                        <dd class="accent">
+                            @(
+                                me.Role is not null && me.Role.Equals("SinhVien", StringComparison.OrdinalIgnoreCase)
+                                ? "Sinh viên (Hệ đào tạo chính quy)"
+                                : (me.Role ?? "—")
+                                )
+                        </dd>
+
+                        <dt>Trạng thái:</dt>
+                        <dd>@me.TrangThai</dd>
+                    </dl>
+                </div> 
+            }
+        </main>
+    </div>
+</section>
+</section>
+<style>
+    :root {
+        --ou: #245093;
+        --ink: #1f2937;
+        --muted: #64748b;
+        --bord: #e5e7eb;
+        --radius: 14px;
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        background: #fff
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px
+    }
+
+    /* Header */
+    .ou-header {
+        background: var(--ou)
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        gap: 16px
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0
+    }
+
+    .brand-logo {
+        width: 56px;
+        height: 56px;
+        object-fit: contain
+    }
+
+    .brand-text {
+        color: #fff;
+        font-weight: bold;
+        letter-spacing: .2px;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 16px
+    }
+
+    .main-nav {
+        display: flex;
+        gap: 10px
+    }
+
+    .nav-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,.85);
+        background: transparent;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer
+    }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,.16)
+        }
+
+    /* Layout */
+    .sv {
+        background: transparent;
+        padding: 22px 0 32px
+    }
+
+    .sv-grid {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 18px
+    }
+
+    /* Card */
+    .card {
+        background: #fff;
+        border: 1px solid var(--bord);
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 4px 14px rgba(0,0,0,.04)
+    }
+
+        .card h4 {
+            margin: 0 0 12px;
+            color: var(--ink)
+        }
+
+    /* Sidebar buttons */
+    .menu-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        margin: 8px 0;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--ink)
+    }
+
+        .menu-btn:hover {
+            border-color: var(--ou);
+            color: var(--ou);
+        }
+
+    .ic {
+        width: 22px;
+        text-align: center
+    }
+
+    /* Info block */
+    .info {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start
+    }
+
+    .avatar img {
+        width: 92px;
+        height: 92px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        background: #f5f7fb
+    }
+
+    .kv {
+        display: grid;
+        grid-template-columns: 160px 1fr;
+        gap: 8px 14px;
+        margin: 0
+    }
+
+        .kv dt {
+            color: #475569;
+            font-weight: 700
+        }
+
+        .kv dd {
+            margin: 0;
+            color: #0f172a
+        }
+
+    .accent {
+        color: #b91c1c;
+        font-weight: bold
+    }
+
+    .loading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted)
+    }
+
+    .spn {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid rgba(36,80,147,.25);
+        border-top-color: var(--ou);
+        animation: spin .7s linear infinite
+    }
+
+    @@keyframes spin {
+        to {
+            transform: rotate(360deg)
+        }
+    }
+
+    /* Responsive */
+    @@media (max-width:1024px) {
+        .sv-grid {
+            grid-template-columns: 1fr
+        }
+    }
+
+    .sv-main.card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.06)
+    }
+
+    .sv-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 10px
+    }
+
+        .sv-head .avatar {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #e5e7eb;
+            box-shadow: 0 4px 12px rgba(0,0,0,.08)
+        }
+
+    .up-err {
+        margin: 8px 0 12px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        color: #991b1b;
+        background: #fde2e2;
+        border: 1px solid #fecaca;
+        font-weight: 700
+    }
+
+    dl.info {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 8px 12px;
+        margin: 0
+    }
+
+        dl.info > div {
+            display: contents
+        }
+
+        dl.info dt {
+            color: #475569;
+            font-weight: 700
+        }
+
+        dl.info dd {
+            margin: 0
+        }
+
+    .sv {
+        background: transparent;
+        padding: 22px 0 32px;
+    }
+
+    :root {
+        /* chiều cao header; chỉnh số này nếu header của bạn cao khác */
+        --header-h: 72px;
+    }
+
+    /* Nền sóng – gradient có alpha, ảnh nằm dưới */
+    .sv-bg {
+        position: fixed;
+        top: var(--header-h);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.15)), /* chỉnh độ tối tại đây */
+        url("images/back2.png") center / cover no-repeat;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+
+    
+    /* Nội dung trang nằm trên nền */
+    .sv-wrap {
+        position: relative;
+        z-index: 1;
+        padding: 20px 0 36px; /* khoảng cách trên/dưới tùy ý */
+    }
+
+    /* Nếu muốn nền full chiều cao, kể cả khi nội dung ít, tránh scrollbar ảo */
+    html, body {
+        min-height: 100svh;
+    }
+
+
+
+</style>
+
+@code {
+    public class StudentProfileVM
+    {
+        public string? MaSV { get; set; }
+        public string? HoTen { get; set; }
+        public string? Lop { get; set; }
+        public string? Email { get; set; }
+        public string? TrangThai { get; set; }
+        public string? Role { get; set; }
+    }
+
+    StudentProfileVM? me;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // map dữ liệu từ API của bạn
+        var raw = await SVApi.GetMeAsync(); // trả về StudentProfile hiện tại của bạn
+        if (raw is not null)
+        {
+            me = new StudentProfileVM
+                {
+                    MaSV = raw.MaSV,
+                    HoTen = raw.HoTen,
+                    Lop = raw.Lop,
+                    Email = raw.Email,
+                    TrangThai = raw.TrangThai,
+                    Role = raw.Role
+
+                };
+        }
+    }
+
+    async Task Logout()
+    {
+        try { await Auth.LogoutAsync(); } catch { }
+        Nav.NavigateTo("/login", true);
+    }
+}
+
+
+

@@ -1,0 +1,51 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API (.NET watch, console đen)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "dotnet",
+      "args": [ "watch", "run", "--project", "QLSINHVIEN2/QLSINHVIEN2.csproj" ],
+      "cwd": "${workspaceFolder}",
+      "console": "externalTerminal",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5200"
+      },
+      "preLaunchTask": "kill-ports-qlsv",
+      "postDebugTask": "kill-dotnet-watch"
+      // KHÔNG có serverReadyAction cho API để tránh tự mở tab
+    },
+    {
+      "name": "Web (Blazor WASM watch, mở browser)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "dotnet",
+      "args": [ "watch", "run", "--project", "QLSinhVien.Web/QLSinhVien.Web.csproj" ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5142"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s?http://localhost:5142\\b",
+        "uriFormat": "http://localhost:5142"
+      },
+      "preLaunchTask": "kill-ports-qlsv",
+      "postDebugTask": "kill-dotnet-watch"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Run API(console) + Web(open)",
+      "configurations": [
+        "API (.NET watch, console đen)",
+        "Web (Blazor WASM watch, mở browser)"
+      ],
+      "stopAll": true
+    }
+  ]
+}

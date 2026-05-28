@@ -1,0 +1,15 @@
+﻿<CascadingAuthenticationState>
+  <Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+      <AuthorizeRouteView RouteData="@routeData">
+        <NotAuthorized>
+          <p class="m-4">Bạn chưa có quyền. Hãy đăng nhập.</p>
+        </NotAuthorized>
+      </AuthorizeRouteView>
+    </Found>
+        <NotFound>
+            <p class="m-4">Không tìm thấy trang. <a href="/">Về trang chủ</a></p>
+        </NotFound>
+  </Router>
+</CascadingAuthenticationState>
+

@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "kill-ports-qlsv",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-lc",
+        "for p in $(lsof -tiTCP:5142 -sTCP:LISTEN; lsof -tiTCP:5200 -sTCP:LISTEN); do kill -9 $p; done || true"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "kill-dotnet-watch",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-lc",
+        // kill nhẹ, nếu còn thì kill -9
+        "pkill -f 'dotnet.*(QLSinhVien.Web|QLSINHVIEN2)' 2>/dev/null || true; sleep 0.5; pkill -9 -f 'dotnet.*(QLSinhVien.Web|QLSINHVIEN2)' 2>/dev/null || true"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:5142",
+      "localStorage": [
+        {
+          "name": "profile",
+          "value": "{\"maGV\":\"GV003\",\"hoTen\":\"L\\u00EA Th\\u1ECB D\",\"email\":\"lethiD@gmail.com\"}"
+        },
+        {
+          "name": "token",
+          "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJHVjAwMyIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiR1YwMDMiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc4MDAxMjEwNSwiaXNzIjoieW91ci1hcHAiLCJhdWQiOiJ5b3VyLWFwcC11c2VycyJ9.lY0ek9ib3L4VcV_2uEgFZJ9S56WI6dZP3JMwLbFA2Gk"
+        }
+      ]
+    }
+  ]
+}

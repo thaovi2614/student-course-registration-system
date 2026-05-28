@@ -1,0 +1,431 @@
+@page "/admin/dsgv"
+@attribute [Authorize(Roles = "Admin")]
+
+@inject QLSinhVien.Web.Services.AdminApi Api
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject NavigationManager Nav
+
+<div class="admin-bg" aria-hidden="true"></div>
+
+<section class="admin-wrap">
+    <!-- HEADER -->
+    <header class="ou-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <img src="images/ou.png" alt="OU" class="brand-logo" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+            <nav class="main-nav">
+                <button class="nav-btn" @onclick='() => Nav.NavigateTo("/admin", true)'>Admin</button>
+                <button class="nav-btn" @onclick='Logout'>Đăng xuất</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- BODY -->
+    <section class="container page">
+        <div class="toolbar">
+            <h1 class="page-title">Danh sách giảng viên</h1>
+
+            <div class="filters">
+                <input class="inp" placeholder="Tìm theo mã/tên/email…" @bind="q" @bind:event="oninput" />
+                <select class="inp" style="min-width:220px" @onchange="OnKhoaChanged">
+                    <option value="*">Tất cả khoa</option>
+                    @foreach (var k in khoas)
+                    {
+                        <option value="@k" selected="@(selectedKhoa == k)">@k</option>
+                    }
+                </select>
+
+                <button class="btn btn-primary" @onclick="Reload" disabled="@busy">
+                    @(busy ? "Đang tải…" : "Tải lại")
+                </button>
+                <button class="btn" @onclick="ClearFilters" disabled="@busy">Xoá lọc</button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(msg))
+        {
+            <div class="alert @msgKind">@msg</div>
+        }
+
+        <section class="card">
+            <header class="card-head">
+                <h4>Kết quả (@Filtered.Count())</h4>
+            </header>
+
+            <div class="list scroll">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th style="min-width:120px">Mã GV</th>
+                            <th style="min-width:220px">Họ tên</th>
+                            <th style="min-width:160px">Khoa</th>
+                            <th>Email</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Filtered.Count() == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="hint">Không có dữ liệu.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var g in Filtered)
+                            {
+                                <tr>
+                                    <td>@g.MaGV</td>
+                                    <td>@g.HoTen</td>
+                                    <td>@(string.IsNullOrWhiteSpace(g.Khoa) ? "—" : g.Khoa)</td>
+                                    <td>@g.Email</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+</section>
+
+<style>
+    :root {
+        --ou: #245093;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --bord: #e5e7eb;
+        --ok: #16a34a;
+        --warn: #d97706;
+        --err: #b91c1c;
+        --header-h: 72px;
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    html,
+    body {
+        margin: 0;
+        padding: 0;
+        min-height: 100svh;
+        background: #fff
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px
+    }
+
+    .ou-header {
+        background: var(--ou)
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px
+    }
+
+    .brand-logo {
+        width: 56px;
+        height: 56px;
+        object-fit: contain
+    }
+
+    .brand-text {
+        color: #fff;
+        font-weight: 800;
+        line-height: 1.1;
+        white-space: nowrap
+    }
+
+    .main-nav {
+        display: flex;
+        gap: 10px
+    }
+
+    .nav-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, .85);
+        background: transparent;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer
+    }
+
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, .16)
+    }
+
+    .admin-bg {
+        position: fixed;
+        top: var(--header-h);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url("images/back2.png") center / cover no-repeat;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .admin-wrap {
+        position: relative;
+        z-index: 1;
+        padding: 20px 0 36px
+    }
+
+    .page {
+        padding-top: 16px
+    }
+
+    .toolbar {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap
+    }
+
+    .toolbar h1 {
+        margin: 0;
+        color: var(--ink);
+        font-size: 26px
+    }
+
+    .filters {
+        display: flex;
+        align-items: end;
+        gap: 10px;
+        flex-wrap: wrap
+    }
+
+    .inp {
+        padding: 9px 12px;
+        border: 1px solid var(--bord);
+        border-radius: 10px;
+        background: #fff;
+        min-width: 220px
+    }
+
+    .btn {
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        font-weight: 700;
+        cursor: pointer
+    }
+
+    .btn[disabled] {
+        opacity: .55;
+        cursor: default
+    }
+
+    .btn-primary {
+        background: var(--ou);
+        border-color: var(--ou);
+        color: #fff
+    }
+
+    .alert {
+        margin: 12px 0;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, .04)
+    }
+
+    .ok {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46
+    }
+
+    .warn {
+        background: #fff7ed;
+        border-color: #fed7aa;
+        color: #7c2d12
+    }
+
+    .err {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #7f1d1d
+    }
+
+    .card {
+        background: #fff;
+        border: 1px solid var(--bord);
+        border-radius: 14px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, .06);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden
+    }
+
+    .card-head {
+        padding: 14px 14px 8px;
+        border-bottom: 1px solid var(--bord)
+    }
+
+    .card-head h4 {
+        margin: 0 0 4px
+    }
+
+    .list {
+        padding: 0
+    }
+
+    .scroll {
+        max-height: calc(100svh - var(--header-h) - 230px);
+        overflow: auto
+    }
+
+    .tbl {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0
+    }
+
+    .tbl th,
+    .tbl td {
+        padding: 10px;
+        border-top: 1px solid #eef2f7;
+        vertical-align: middle
+    }
+
+    .tbl thead th {
+        position: sticky;
+        top: 0;
+        background: #f8fafc;
+        z-index: 5;
+        box-shadow: 0 1px 0 #eef2f7;
+        border-top: none
+    }
+
+    .hint {
+        color: var(--muted);
+        text-align: center;
+        padding: 12px
+    }
+
+    .page-title {
+        color: #fff;
+        font-weight: 800;
+        font-size: 28px;
+        line-height: 1.1;
+        letter-spacing: .2px;
+    }
+
+    .toolbar {
+        margin-bottom: 12px;
+    }
+</style>
+
+@code {
+    // state & data
+    bool busy; string? msg; string msgKind = "ok";
+    string q = "";
+    string selectedKhoa = "*"; // * = tất cả
+    List<AdminApi.GiangVienRow> all = new();
+    List<string> khoas = new();
+
+    // danh sách sau khi lọc
+    IEnumerable<AdminApi.GiangVienRow> Filtered
+    {
+        get
+        {
+            var src = all.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(selectedKhoa) && selectedKhoa != "*")
+                src = src.Where(g => string.Equals(g.Khoa ?? "", selectedKhoa, StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var nq = Norm(q);
+                src = src.Where(g =>
+                Norm(g.MaGV).Contains(nq) ||
+                Norm(g.HoTen).Contains(nq) ||
+                Norm(g.Email).Contains(nq) ||
+                Norm(g.Khoa).Contains(nq));
+            }
+
+            return src.OrderBy(g => g.Khoa).ThenBy(g => g.HoTen);
+        }
+    }
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    async Task Reload()
+    {
+        busy = true; ClearMsg();
+        try
+        {
+            all = (await Api.GetGiangViensAsync())?.ToList() ?? new();
+
+            khoas = all
+            .Select(x => (x.Khoa ?? string.Empty).Trim()) // luôn thu được string
+            .Where(s => s.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s)
+            .ToList();
+
+            if (khoas.Count == 0) selectedKhoa = "*";
+
+        }
+        catch (Exception ex)
+        {
+            SetMsg("❌ Lỗi tải dữ liệu: " + ex.Message, "err");
+        }
+        finally { busy = false; }
+    }
+
+    void OnKhoaChanged(ChangeEventArgs e)
+    {
+        selectedKhoa = e.Value?.ToString() ?? "*";
+    }
+
+    void ClearFilters()
+    {
+        q = "";
+        selectedKhoa = "*";
+    }
+
+    // Chuẩn hoá chuỗi để tìm kiếm không dấu
+    static string Norm(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        var formD = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in formD)
+        {
+            var uc = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (uc != System.Globalization.UnicodeCategory.NonSpacingMark)
+                sb.Append(ch);
+        }
+        return sb.ToString().Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant();
+    }
+
+    void SetMsg(string text, string kind) { msg = text; msgKind = kind; }
+    void ClearMsg() { msg = null; }
+
+    async Task Logout() { try { await Auth.LogoutAsync(); } catch { } Nav.NavigateTo("/login", true); }
+}

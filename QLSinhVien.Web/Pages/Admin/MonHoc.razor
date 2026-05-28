@@ -1,0 +1,322 @@
+@page "/admin/monhoc"
+@attribute [Authorize(Roles = "Admin")]
+
+@inject QLSinhVien.Web.Services.AdminApi Api
+@inject QLSinhVien.Web.Services.AuthApi Auth
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject NavigationManager Nav
+
+<div class="admin-bg" aria-hidden="true"></div>
+
+<section class="admin-wrap">
+    <!-- HEADER -->
+    <header class="ou-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <img src="images/ou.png" alt="OU" class="brand-logo" />
+                <div class="brand-text">
+                    <div>TRƯỜNG ĐẠI HỌC MỞ</div>
+                    <div>THÀNH PHỐ HỒ CHÍ MINH</div>
+                </div>
+            </div>
+            <nav class="main-nav">
+                <button class="nav-btn" @onclick='() => Nav.NavigateTo("/admin", true)'>Admin</button>
+                <button class="nav-btn" @onclick='Logout'>Đăng xuất</button>
+            </nav>
+
+        </div>
+    </header>
+
+    <!-- BODY -->
+    <section class="container page">
+        <div class="toolbar">
+            <h1>Quản lý môn học</h1>
+            <div class="filters">
+                <input class="inp" placeholder="Tìm theo mã/tên môn…" @bind="q" />
+                <button class="btn btn-primary" @onclick="Reload" disabled="@busy">
+                    @(busy ? "Đang tải…" : "Tải lại")
+                </button>
+                <button class="btn" @onclick="New" disabled="@busy">Thêm môn</button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(msg))
+        {
+            <div class="alert @msgKind">@msg</div>
+        }
+
+        <div class="cols">
+            <!-- BẢNG -->
+            <section class="card">
+                <header class="card-head">
+                    <h4>Danh sách môn học</h4>
+                </header>
+
+                <div class="list scroll">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th style="min-width:110px">Mã môn</th>
+                                <th>Tên môn</th>
+                                <th class="c" style="width:90px">Số TC</th>
+                                <th style="min-width:160px">Tiên quyết</th>
+                                <th class="c" style="width:160px"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (rows is null || rows.Count == 0)
+                            {
+                                <tr><td colspan="5" class="hint">Không có dữ liệu.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var m in rows)
+                                {
+                                    <tr>
+                                        <td>@m.MaMH</td>
+                                        <td>@m.TenMH</td>
+                                        <td class="c">@m.SoTC</td>
+                                        <td>@m.MaMH_TienQuyet</td>
+                                        <td class="c">
+                                            <button class="btn" @onclick="@(()=>Edit(m))" disabled="@busy">Sửa</button>
+                                            <button class="btn danger" style="margin-left:6px"
+                                                    @onclick="@(()=>Delete(m.MaMH))" disabled="@busy">Xoá</button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- FORM -->
+            <aside class="card">
+                <header class="card-head">
+                    <h4>@(isEdit ? "Cập nhật môn học" : "Thêm môn học")</h4>
+                </header>
+
+                <div class="form">
+                    <label>Mã môn</label>
+                    <input class="inp" @bind="fm_MaMH" disabled="@isEdit" />
+
+                    <label>Tên môn</label>
+                    <input class="inp" @bind="fm_TenMH" />
+
+                    <label>Số tín chỉ</label>
+                    <input class="inp" type="number" min="1" max="10" @bind="fm_SoTC" />
+
+                    <label>Tiên quyết</label>
+                    <input class="inp" placeholder="Nhập mã, cách nhau bằng dấu phẩy" @bind="fm_TienQuyet" />
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" @onclick="Save" disabled="@busy">
+                            @(isEdit ? "Lưu thay đổi" : "Tạo môn")
+                        </button>
+                        <button class="btn" style="margin-left:6px" @onclick="Cancel" disabled="@busy">Huỷ</button>
+                    </div>
+
+                    <div class="note">
+                        
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </section>
+</section>
+
+<style>
+    :root {
+        --ou:#245093;
+        --ink:#0f172a;
+        --muted:#64748b;
+        --bord:#e5e7eb;
+        --ok:#16a34a;
+        --warn:#d97706;
+        --err:#b91c1c;
+        --header-h:72px;
+    }
+    * { box-sizing:border-box }
+    html,body { margin:0; padding:0; min-height:100svh; background:#fff }
+
+    .container { max-width:1200px; margin:0 auto; padding:0 24px }
+
+    /* Header */
+    .ou-header{ background:var(--ou) }
+    .header-inner{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0 }
+    .brand{ display:flex; align-items:center; gap:12px }
+    .brand-logo{ width:56px; height:56px; object-fit:contain }
+    .brand-text{ color:#fff; font-weight:800; line-height:1.1; white-space:nowrap }
+    .main-nav{ display:flex; gap:10px }
+    .nav-btn{ padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.85); background:transparent; color:#fff; font-weight:700; cursor:pointer }
+    .nav-btn:hover{ background:rgba(255,255,255,.16) }
+
+    /* Background (waves) */
+    .admin-bg{
+        position:fixed; top:var(--header-h); left:0; right:0; bottom:0;
+        background: linear-gradient(0deg,#f5f7fb,#ffffff), url('/images/back2.png') center/cover no-repeat;
+        z-index:0; pointer-events:none;
+    }
+    .admin-wrap{ position:relative; z-index:1; padding:20px 0 36px }
+
+    /* Page */
+    .page{ padding-top:16px }
+    .toolbar{ display:flex; align-items:end; justify-content:space-between; gap:16px; flex-wrap:wrap }
+    .toolbar h1{ margin:0; color:var(--ink); font-size:26px }
+    .filters{ display:flex; align-items:end; gap:10px; flex-wrap:wrap }
+    .inp{ padding:9px 12px; border:1px solid var(--bord); border-radius:10px; background:#fff; min-width:220px }
+
+    .btn{ padding:8px 12px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; font-weight:700; cursor:pointer }
+    .btn[disabled]{ opacity:.55; cursor:default }
+    .btn-primary{ background:var(--ou); border-color:var(--ou); color:#fff }
+    .danger{ border-color:#fca5a5; background:#fee2e2 }
+
+    .alert{ margin:12px 0; padding:10px 12px; border-radius:12px; border:1px solid; box-shadow:0 2px 10px rgba(0,0,0,.04) }
+    .ok{ background:#ecfdf5; border-color:#a7f3d0; color:#065f46 }
+    .warn{ background:#fff7ed; border-color:#fed7aa; color:#7c2d12 }
+    .err{ background:#fef2f2; border-color:#fecaca; color:#7f1d1d }
+
+    .cols{ display:grid; grid-template-columns: 1.3fr 1fr; gap:16px; margin-top:12px }
+    .card{ background:#fff; border:1px solid var(--bord); border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.06); display:flex; flex-direction:column; min-height:0 }
+    .card-head{ padding:14px 14px 8px; border-bottom:1px solid var(--bord) }
+    .card-head h4{ margin:0 0 4px }
+
+    .list{ padding:12px }
+    .scroll{ max-height: calc(100svh - var(--header-h) - 230px); overflow:auto }
+
+    .tbl{ width:100%; border-collapse:collapse }
+    .tbl th,.tbl td{ padding:10px; border-top:1px solid #eef2f7; vertical-align:middle }
+    .tbl thead th{ position:sticky; top:0; background:#f8fafc; border-top:none; z-index:1 }
+    .tbl .c{ text-align:center }
+    .hint{ color:var(--muted); text-align:center; padding:12px }
+
+    .form{ padding:14px; display:grid; grid-template-columns: 140px 1fr; gap:10px 12px }
+    .form-actions{ grid-column:1 / -1; display:flex; gap:8px; margin-top:6px }
+    .note{ grid-column:1 / -1; color:var(--muted); font-size:13px }
+
+    .card{ overflow: hidden; }
+    .list{ padding: 0 !important; }
+    .list.scroll{ overflow: auto; }
+    .tbl{border-collapse: separate !important;  border-spacing: 0 !important;width: 100%;}
+    .tbl thead th{position: sticky;top: 0; background: #f8fafc;   z-index: 5; box-shadow: 0 1px 0 #eef2f7;
+    .tbl td{ border-top: 1px solid #eef2f7; }
+    .tbl thead th{ border-top: none; }
+
+    @@media (max-width:1024px) {
+        .sv-grid {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+
+@code {
+    // state
+    string? q, msg; string msgKind = "ok"; bool busy;
+
+    // data
+    List<AdminApi.MonHocRow> rows = new();
+
+    // form
+    bool isEdit;
+    string fm_MaMH = "";
+    string fm_TenMH = "";
+    int fm_SoTC = 3;
+    string? fm_TienQuyet;
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    async Task Reload()
+    {
+        busy = true; ClearMsg();
+        try { rows = (await Api.GetMonHocAsync(q))?.ToList() ?? new(); }
+        catch (Exception ex) { SetMsg("❌ Lỗi: " + ex.Message, "err"); }
+        finally { busy = false; }
+    }
+
+    void New()
+    {
+        isEdit = false;
+        fm_MaMH = ""; fm_TenMH = ""; fm_SoTC = 3; fm_TienQuyet = null;
+    }
+
+    void Edit(AdminApi.MonHocRow m)
+    {
+        isEdit = true;
+        fm_MaMH = m.MaMH;
+        fm_TenMH = m.TenMH;
+        fm_SoTC = m.SoTC;
+        fm_TienQuyet = m.MaMH_TienQuyet;
+    }
+
+    void Cancel() => New();
+
+    static string? FirstTienQuyet(string? input)
+{
+    if (string.IsNullOrWhiteSpace(input)) return null;
+    foreach (var s in input.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+        return s.Trim();
+    return null;
+}
+
+async Task Save()
+{
+    if (string.IsNullOrWhiteSpace(fm_TenMH)) { SetMsg("Vui lòng nhập tên môn.", "warn"); return; }
+    if (!isEdit && string.IsNullOrWhiteSpace(fm_MaMH)) { SetMsg("Vui lòng nhập mã môn.", "warn"); return; }
+    if (fm_SoTC <= 0) { SetMsg("Số tín chỉ phải > 0.", "warn"); return; }
+
+    busy = true; ClearMsg();
+    try
+    {
+        var tq = FirstTienQuyet(fm_TienQuyet);
+
+        if (isEdit)
+        {
+            var upd = await Api.UpdateMonHocAsync(
+                fm_MaMH,
+                new AdminApi.UpdateMonHocRequest(fm_TenMH, fm_SoTC, tq)
+            );
+            if (!upd.ok) { SetMsg("❌ " + upd.msg, "err"); return; }
+            SetMsg("✅ Đã cập nhật.", "ok");
+        }
+        else
+        {
+            var crt = await Api.CreateMonHocAsync(new AdminApi.CreateMonHocRequest(fm_MaMH, fm_TenMH, fm_SoTC,tq));
+            if (!crt.ok) { SetMsg("❌ " + crt.msg, "err"); return; }
+            isEdit = true;
+
+            // nếu có tiên quyết thì set (trong trường hợp bạn vẫn muốn tách call)
+            if (!string.IsNullOrWhiteSpace(tq))
+            {
+                var set = await Api.SetTienQuyetAsync(fm_MaMH, new[] { tq });
+                if (!set.ok) { SetMsg("⚠️ Tạo OK nhưng đặt tiên quyết lỗi: " + set.msg, "warn"); }
+                else SetMsg("✅ Đã tạo môn.", "ok");
+            }
+            else SetMsg("✅ Đã tạo môn.", "ok");
+        }
+
+        await Reload();
+    }
+    catch (Exception ex) { SetMsg("❌ Lỗi: " + ex.Message, "err"); }
+    finally { busy = false; }
+}
+
+    async Task Delete(string maMH)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Xoá môn {maMH}?")) return;
+        busy = true; ClearMsg();
+        try
+        {
+            var (ok, m) = await Api.DeleteMonHocAsync(maMH);
+            SetMsg(ok ? "✅ Đã xoá." : "❌ " + m, ok ? "ok" : "err");
+            await Reload();
+            New();
+        }
+        catch (Exception ex) { SetMsg("❌ Lỗi: " + ex.Message, "err"); }
+        finally { busy = false; }
+    }
+
+    void SetMsg(string text, string kind){ msg = text; msgKind = kind; }
+    void ClearMsg(){ msg = null; }
+
+    async Task Logout(){ try { await Auth.LogoutAsync(); } catch { } Nav.NavigateTo("/login", true); }
+}
